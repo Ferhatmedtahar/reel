@@ -26,6 +26,7 @@ ENV NODE_ENV=production PORT=3000 DATA_DIR=/data PUBLIC_DIR=/app/public
 WORKDIR /app
 COPY --from=build --chown=node:node /prod/server/node_modules ./node_modules
 COPY --from=build --chown=node:node /repo/apps/server/dist ./dist
+COPY --from=build --chown=node:node /repo/apps/server/drizzle ./drizzle
 COPY --from=build --chown=node:node /repo/apps/dashboard/dist ./public
 # Created and owned by `node` so a fresh named volume mounted here is writable.
 RUN mkdir -p /data && chown node:node /data

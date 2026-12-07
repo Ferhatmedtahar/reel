@@ -1,0 +1,107 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { CSRF_HEADER, CSRF_VALUE } from '@app/shared';
+import { Config, loadConfig } from '../config/config.ts';
+import { override } from '../core/index.ts';
+import { createServer } from '../create-server.ts';
+import { Db } from '../database/database.provider.ts';
+import { sessions, visitors } from '../database/schema.ts';
+
+export const PASSWORD = 'correct-horse-battery';
+
+interface CallOptions {
+  body?: unknown;
+  /** Send the session cookie (default true once logged in). */
+  auth?: boolean;
+  /** Send the CSRF header (default true). */
+  csrf?: boolean;
+  headers?: Record<string, string>;
+}
+
+/** A real app on a real temp SQLite file. No sockets: requests go straight into `app.request`. */
+export function makeHarness(
+  options: { dataDir?: string; password?: string; env?: Record<string, string> } = {},
+) {
+  const ownsDir = !options.dataDir;
+  const dir = options.dataDir ?? mkdtempSync(join(tmpdir(), 'app-int-'));
+  const config = loadConfig({
+    PUBLIC_URL: 'https://analytics.example.com',
+    ADMIN_PASSWORD: options.password ?? PASSWORD,
+    SESSION_SECRET: 'a-long-enough-secret-for-tests',
+    DATA_DIR: dir,
+    PUBLIC_DIR: dir,
+    LOG_LEVEL: 'silent',
+    ...options.env,
+  });
+  const { app, container } = createServer({ overrides: [override(Config, config)] });
+  let cookie = '';
+
+  const call = (method: string, path: string, o: CallOptions = {}): Promise<Response> => {
+    const headers: Record<string, string> = { ...o.headers };
+    if (o.csrf !== false) headers[CSRF_HEADER] = CSRF_VALUE;
+    if (o.auth !== false && cookie) headers.cookie = cookie;
+    if (o.body !== undefined) headers['content-type'] = 'application/json';
+    return Promise.resolve(
+      app.request(path, {
+        method,
+        headers,
+        body: o.body === undefined ? undefined : JSON.stringify(o.body),
+      }),
+    );
+  };
+
+  return {
+    app,
+    container,
+    dir,
+    config,
+    db: () => container.inject(Db),
+    call,
+    get: (path: string, o?: CallOptions) => call('GET', path, o),
+    post: (path: string, body?: unknown, o?: CallOptions) => call('POST', path, { ...o, body }),
+    put: (path: string, body?: unknown, o?: CallOptions) => call('PUT', path, { ...o, body }),
+    patch: (path: string, body?: unknown, o?: CallOptions) => call('PATCH', path, { ...o, body }),
+    del: (path: string, o?: CallOptions) => call('DELETE', path, o),
+    async login(password: string = PASSWORD): Promise<Response> {
+      const res = await call('POST', '/api/auth/login', { body: { password }, auth: false });
+      const set = res.headers.get('set-cookie');
+      if (res.ok && set) cookie = set.split(';')[0] ?? '';
+      return res;
+    },
+    cookie: () => cookie,
+    clearCookie() {
+      cookie = '';
+    },
+    async close() {
+      await container.close();
+      if (ownsDir) rmSync(dir, { recursive: true, force: true });
+    },
+  };
+}
+
+export type Harness = ReturnType<typeof makeHarness>;
+
+export async function json<T = unknown>(res: Response): Promise<T> {
+  return (await res.json()) as T;
+}
+
+/** A logged-in harness. */
+export async function loggedIn(): Promise<Harness> {
+  const h = makeHarness();
+  const res = await h.login();
+  if (!res.ok) throw new Error(`login failed in test setup: ${res.status}`);
+  return h;
+}
+
+/** Inserts a visitor + session directly (the sessions API arrives in M2). Returns the session id. */
+export function insertSession(h: Harness, projectId: string, n = 1): string {
+  const { db } = h.db();
+  const visitorId = `v_${projectId}_${n}`;
+  const sessionId = `s_${projectId}_${n}`;
+  db.insert(visitors)
+    .values({ id: visitorId, projectId, anonId: `anon_${n}`, firstSeen: 1, lastSeen: 1 })
+    .run();
+  db.insert(sessions).values({ id: sessionId, projectId, visitorId, startedAt: 1 }).run();
+  return sessionId;
+}

@@ -1,11 +1,12 @@
 import { Toggle } from '@base-ui/react/toggle';
 import { ToggleGroup } from '@base-ui/react/toggle-group';
-import { useTheme, type Theme } from '../state/theme.ts';
+import type { Theme } from '../../shared/state/theme.ts';
+import { useThemePreference } from './theme-sync.tsx';
 
 const THEMES: Theme[] = ['system', 'light', 'dark'];
 
 export function ThemeToggle() {
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme } = useThemePreference();
   return (
     <ToggleGroup
       aria-label="Theme"

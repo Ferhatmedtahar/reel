@@ -6,17 +6,23 @@
   "scripts": {
     "build": "vp pack",
     "start": "node dist/main.mjs",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "db:generate": "drizzle-kit generate",
+    "seed": "pnpm build && node --env-file-if-exists=../../.env dist/seed/cli.mjs"
   },
   "dependencies": {
     "@app/shared": "workspace:*",
     "@hono/node-server": "^1.19.0",
+    "better-sqlite3": "^13.2.0",
+    "drizzle-orm": "^0.45.4",
     "hono": "^4.9.0",
     "pino": "^9.9.0",
     "zod": "^4.0.0"
   },
   "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^22.0.0",
+    "drizzle-kit": "^0.31.11",
     "vite-plus": "1.9.0"
   }
 }

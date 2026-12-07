@@ -1,12 +1,20 @@
 import { NavLink, Outlet } from 'react-router';
+import { useLogout } from '../features/auth/api.ts';
+import { ThemeSync } from '../features/preferences/theme-sync.tsx';
+import { ThemeToggle } from '../features/preferences/theme-toggle.tsx';
+import { Button } from '../shared/ui/button.tsx';
 import { Logo } from '../shared/ui/logo.tsx';
-import { ThemeToggle } from '../shared/ui/theme-toggle.tsx';
 
-const NAV = [{ to: '/sessions', label: 'Sessions' }];
+const NAV = [
+  { to: '/projects', label: 'Projects' },
+  { to: '/sessions', label: 'Sessions (demo)' },
+];
 
 export function AppShell() {
+  const logout = useLogout();
   return (
     <div className="flex h-dvh flex-col md:flex-row">
+      <ThemeSync />
       <aside className="flex shrink-0 items-center justify-between gap-4 bg-raised px-4 py-3 md:w-56 md:flex-col md:items-stretch md:justify-start md:gap-8 md:px-3 md:py-5">
         <div className="md:px-2">
           <Logo />
@@ -24,8 +32,15 @@ export function AppShell() {
             </NavLink>
           ))}
         </nav>
-        <div className="w-56 md:w-auto">
+        <div className="flex w-56 flex-col gap-2 md:w-auto">
           <ThemeToggle />
+          <Button
+            onClick={() => logout.mutate()}
+            disabled={logout.isPending}
+            className="h-8 text-xs"
+          >
+            Sign out
+          </Button>
         </div>
       </aside>
       <main className="min-h-0 min-w-0 flex-1">

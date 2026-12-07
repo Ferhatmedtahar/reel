@@ -1,12 +1,11 @@
 import { createBrowserRouter, Navigate } from 'react-router';
-import { SessionsPage } from '../features/demo/sessions-page.tsx';
+import { AuthGate } from '../features/auth/auth-gate.tsx';
 import { StateView } from '../shared/ui/state-view.tsx';
 import { AppShell } from './app-shell.tsx';
 
 export const router = createBrowserRouter([
   {
-    path: '/',
-    element: <AppShell />,
+    element: <AuthGate />,
     errorElement: (
       <StateView
         tone="error"
@@ -15,11 +14,29 @@ export const router = createBrowserRouter([
       />
     ),
     children: [
-      { index: true, element: <Navigate to="/sessions" replace /> },
-      { path: 'sessions', element: <SessionsPage /> },
       {
-        path: '*',
-        element: <StateView title="Page not found" description="That address does not exist." />,
+        element: <AppShell />,
+        children: [
+          { index: true, element: <Navigate to="/projects" replace /> },
+          {
+            path: 'projects',
+            lazy: async () => ({
+              Component: (await import('../features/projects/projects-page.tsx')).ProjectsPage,
+            }),
+          },
+          {
+            path: 'sessions',
+            lazy: async () => ({
+              Component: (await import('../features/demo/sessions-page.tsx')).SessionsPage,
+            }),
+          },
+          {
+            path: '*',
+            element: (
+              <StateView title="Page not found" description="That address does not exist." />
+            ),
+          },
+        ],
       },
     ],
   },

@@ -2,7 +2,7 @@ import { defineConfig } from 'vite-plus';
 
 export default defineConfig({
   pack: {
-    entry: ['src/main.ts'],
+    entry: ['src/main.ts', 'src/seed/cli.ts'],
     format: 'esm',
     platform: 'node',
     target: 'node22',

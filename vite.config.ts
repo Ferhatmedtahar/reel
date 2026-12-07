@@ -5,7 +5,14 @@ export default defineConfig({
     include: ['apps/*/src/**/*.test.ts', 'apps/*/src/**/*.test.tsx', 'packages/*/src/**/*.test.ts'],
   },
   lint: {
-    ignorePatterns: ['**/dist/**', '**/node_modules/**', 'docs/**', '.claude/**', '.agents/**'],
+    ignorePatterns: [
+      '**/dist/**',
+      '**/node_modules/**',
+      '**/drizzle/**',
+      'docs/**',
+      '.claude/**',
+      '.agents/**',
+    ],
   },
   fmt: {
     semi: true,
@@ -14,6 +21,7 @@ export default defineConfig({
     ignorePatterns: [
       '**/dist/**',
       '**/node_modules/**',
+      '**/drizzle/**',
       'docs/**',
       '.claude/**',
       '.agents/**',

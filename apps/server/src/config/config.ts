@@ -13,6 +13,13 @@ const envSchema = z.object({
   }),
   ADMIN_PASSWORD: z.string({ error: 'is required' }).min(8, 'must be at least 8 characters'),
   SESSION_SECRET: z.string({ error: 'is required' }).min(16, 'must be at least 16 characters'),
+  ADMIN_EMAIL: z.string().min(1).default('admin@localhost'),
+  SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(7),
+  /** Trust X-Forwarded-For for rate limiting. Only enable behind your own reverse proxy. */
+  TRUST_PROXY: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   RETENTION_DAYS_EVENTS: z.coerce.number().int().min(1).default(90),
   RETENTION_DAYS_REPLAY: z.coerce.number().int().min(1).default(30),
