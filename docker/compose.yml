@@ -1,0 +1,16 @@
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    # After the first release: image: ghcr.io/OWNER/PROJECT_NAME:latest
+    restart: unless-stopped
+    ports: ['3000:3000']
+    environment:
+      PUBLIC_URL: http://localhost:3000
+      ADMIN_PASSWORD: change-me-please
+      SESSION_SECRET: change-me-too-please-0123456789
+    volumes:
+      - data:/data
+volumes:
+  data:

@@ -1,0 +1,19 @@
+{
+  "name": "app-root",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "vp lint && vp fmt --check",
+    "fix": "vp lint --fix && vp fmt",
+    "test": "vp test run",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "vite-plus": "1.9.0"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@10.27.0"
+}

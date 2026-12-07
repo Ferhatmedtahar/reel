@@ -1,0 +1,73 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * 60 / 30 / 10
+ *   60%  surfaces: page + raised. They differ by tint only. No borders, no shadows anywhere.
+ *   30%  ink: text and secondary text.
+ *   10%  accent: what needs a look (primary action, errors, rage clicks).
+ */
+:root {
+  --surface: #fafaf8;
+  --raised: #f1f1ed;
+  --sunken: #e8e8e2;
+  --ink: #1f2430;
+  --muted: #6b7280;
+  --accent: #f2641a;
+  --on-accent: #1f2430;
+  --accent-ink: #c2410c; /* accent used as small text: AA on --surface */
+}
+
+.dark {
+  --surface: #14161b;
+  --raised: #1d2027;
+  --sunken: #272b34;
+  --ink: #e8eaee;
+  --muted: #9aa1ad;
+  --accent: #ff7a33;
+  --on-accent: #14161b;
+  --accent-ink: #ff9a63;
+}
+
+@theme inline {
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-ink: var(--accent-ink);
+  --font-sans:
+    'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, 'JetBrains Mono', SFMono-Regular, Menlo, monospace;
+}
+
+html {
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Keyboard focus is the one thing allowed to look like an outline. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

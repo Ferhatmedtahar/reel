@@ -1,0 +1,40 @@
+import { z } from 'zod';
+import { defineProvider } from '../core/index.ts';
+
+const envSchema = z.object({
+  PORT: z.coerce.number({ error: 'must be a number' }).int().min(1).max(65535).default(3000),
+  DATA_DIR: z.string().min(1).default('/data'),
+  PUBLIC_DIR: z.string().min(1).default('public'),
+  PUBLIC_URL: z.url({
+    error: (i) =>
+      i.input === undefined
+        ? 'is required'
+        : 'must be a full URL like https://analytics.example.com',
+  }),
+  ADMIN_PASSWORD: z.string({ error: 'is required' }).min(8, 'must be at least 8 characters'),
+  SESSION_SECRET: z.string({ error: 'is required' }).min(16, 'must be at least 16 characters'),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  RETENTION_DAYS_EVENTS: z.coerce.number().int().min(1).default(90),
+  RETENTION_DAYS_REPLAY: z.coerce.number().int().min(1).default(30),
+  REPLAY_MAX_BYTES_PER_SESSION: z.coerce.number().int().min(1).default(10_485_760),
+});
+
+export type AppConfig = z.infer<typeof envSchema>;
+
+export class ConfigError extends Error {
+  constructor(readonly problems: string[]) {
+    super(`Invalid environment:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
+    this.name = 'ConfigError';
+  }
+}
+
+/** Pure: validates an env object. Throws ConfigError with one readable line per problem. */
+export function loadConfig(env: Record<string, string | undefined>): AppConfig {
+  const result = envSchema.safeParse(env);
+  if (result.success) return result.data;
+  throw new ConfigError(
+    result.error.issues.map((i) => `${i.path.join('.') || 'env'}: ${i.message}`),
+  );
+}
+
+export const Config = defineProvider('Config', () => loadConfig(process.env));

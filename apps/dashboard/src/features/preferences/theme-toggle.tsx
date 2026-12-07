@@ -1,0 +1,30 @@
+import { Toggle } from '@base-ui/react/toggle';
+import { ToggleGroup } from '@base-ui/react/toggle-group';
+import { useTheme, type Theme } from '../state/theme.ts';
+
+const THEMES: Theme[] = ['system', 'light', 'dark'];
+
+export function ThemeToggle() {
+  const { theme, setTheme } = useTheme();
+  return (
+    <ToggleGroup
+      aria-label="Theme"
+      value={[theme]}
+      onValueChange={(v) => {
+        const next = v[0] as Theme | undefined;
+        if (next) setTheme(next);
+      }}
+      className="flex gap-1 rounded-lg bg-raised p-1"
+    >
+      {THEMES.map((t) => (
+        <Toggle
+          key={t}
+          value={t}
+          className="h-7 flex-1 rounded-md px-2.5 text-xs font-medium capitalize text-muted hover:text-ink data-[pressed]:bg-surface data-[pressed]:text-ink"
+        >
+          {t}
+        </Toggle>
+      ))}
+    </ToggleGroup>
+  );
+}
