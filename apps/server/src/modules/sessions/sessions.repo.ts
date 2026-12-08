@@ -1,10 +1,134 @@
-import { eq } from 'drizzle-orm';
+import type {
+  Page,
+  SessionBehavior,
+  SessionDetail,
+  SessionListItem,
+  SessionListQuery,
+  TimelineItem,
+  TimelineKind,
+} from '@app/shared';
+import { and, eq, gte, lt, sql, type SQL } from 'drizzle-orm';
 import { defineProvider } from '../../core/index.ts';
-import { Db } from '../../database/database.provider.ts';
-import { sessions } from '../../database/schema.ts';
+import { Db, type AppDb } from '../../database/database.provider.ts';
+import { decodeCursor, keysetBefore, toPage } from '../../database/keyset.ts';
+import { errorOccurrences, events, sessions, visitors } from '../../database/schema.ts';
+
+/** The timeline is bounded: a very long session shows its first events, never an unbounded response. */
+export const TIMELINE_LIMIT = 1000;
+
+const cols = {
+  id: sessions.id,
+  projectId: sessions.projectId,
+  startedAt: sessions.startedAt,
+  endedAt: sessions.endedAt,
+  durationMs: sessions.durationMs,
+  entryRoute: sessions.entryRoute,
+  exitRoute: sessions.exitRoute,
+  pageviews: sessions.pageviews,
+  clicks: sessions.clicks,
+  errors: sessions.errors,
+  rageClicks: sessions.rageClicks,
+  deadClicks: sessions.deadClicks,
+  device: sessions.device,
+  browser: sessions.browser,
+  os: sessions.os,
+  viewportW: sessions.viewportW,
+  viewportH: sessions.viewportH,
+  replayFirstTs: sessions.replayFirstTs,
+  replayBytes: sessions.replayBytes,
+  flags: sessions.flags,
+  userId: visitors.userId,
+  anonId: visitors.anonId,
+};
+
+type Row = Omit<typeof sessions.$inferSelect, 'visitorId'> & {
+  userId: string | null;
+  anonId: string;
+};
+
+const toItem = (r: Row): SessionListItem => ({
+  id: r.id,
+  startedAt: r.startedAt,
+  durationMs: r.durationMs,
+  entryRoute: r.entryRoute,
+  pageviews: r.pageviews,
+  errors: r.errors,
+  rageClicks: r.rageClicks,
+  userId: r.userId,
+  anonId: r.anonId,
+  device: r.device,
+  browser: r.browser,
+  hasReplay: r.replayFirstTs !== null,
+  flags: r.flags,
+});
+
+const str = (v: unknown, max = 160): string => (typeof v === 'string' ? v.slice(0, max) : '');
+
+function labelOf(type: string, route: string, props: Record<string, unknown>): string {
+  switch (type) {
+    case 'pageview':
+      return route;
+    case 'error':
+      return str(props.message) || str(props.name) || 'Error';
+    case 'request':
+      return `${str(props.method, 12) || 'GET'} ${str(props.target) || route} ${Number(props.status) || 0}`;
+    case 'rage_click':
+      return `Rage click on ${route}`;
+    case 'dead_click':
+      return `Dead click on ${route}`;
+    default:
+      return str(props.name) || type;
+  }
+}
+
+/** Mouse and attention figures: the session's per-page summaries added up. */
+function behaviorOf(db: AppDb, sessionId: string): SessionBehavior {
+  const rows = db
+    .select({ props: events.props })
+    .from(events)
+    .where(and(eq(events.sessionId, sessionId), eq(events.type, 'interaction_summary')))
+    .limit(500)
+    .all();
+  const out: SessionBehavior = {
+    scrollMaxPct: 0,
+    moveDistancePx: 0,
+    moveDirectionChanges: 0,
+    idleMs: 0,
+    timeToFirstClickMs: null,
+    hoverDwell: [],
+  };
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+  const dwell = new Map<string, number>();
+  for (const { props: p } of rows) {
+    out.scrollMaxPct = Math.max(out.scrollMaxPct, num(p.scroll_max_pct));
+    out.moveDistancePx += num(p.move_distance_px);
+    out.moveDirectionChanges += num(p.move_direction_changes);
+    out.idleMs += num(p.idle_ms);
+    const first = p.time_to_first_click_ms;
+    if (typeof first === 'number' && Number.isFinite(first)) {
+      out.timeToFirstClickMs = Math.min(out.timeToFirstClickMs ?? Infinity, first);
+    }
+    if (Array.isArray(p.hover_dwell)) {
+      for (const d of p.hover_dwell.slice(0, 5) as { selector?: unknown; ms?: unknown }[]) {
+        if (typeof d?.selector === 'string')
+          dwell.set(
+            d.selector.slice(0, 300),
+            (dwell.get(d.selector.slice(0, 300)) ?? 0) + num(d.ms),
+          );
+      }
+    }
+  }
+  out.hoverDwell = [...dwell]
+    .map(([selector, ms]) => ({ selector, ms }))
+    .sort((a, b) => b.ms - a.ms)
+    .slice(0, 5);
+  return out;
+}
 
 export const SessionsRepo = defineProvider('SessionsRepo', (inject) => {
   const { db } = inject(Db);
+  const base = () =>
+    db.select(cols).from(sessions).innerJoin(visitors, eq(visitors.id, sessions.visitorId));
   return {
     findBasic(id: string): { id: string; projectId: string } | undefined {
       return db
@@ -12,6 +136,84 @@ export const SessionsRepo = defineProvider('SessionsRepo', (inject) => {
         .from(sessions)
         .where(eq(sessions.id, id))
         .get();
+    },
+
+    page(q: SessionListQuery): Page<SessionListItem> {
+      const after = decodeCursor(q.cursor);
+      const where: (SQL | undefined)[] = [
+        eq(sessions.projectId, q.projectId),
+        gte(sessions.startedAt, q.from),
+        lt(sessions.startedAt, q.to),
+        keysetBefore(sessions.startedAt, sessions.id, after),
+      ];
+      if (q.hasReplay === true) where.push(sql`${sessions.replayFirstTs} is not null`);
+      if (q.hasReplay === false) where.push(sql`${sessions.replayFirstTs} is null`);
+      if (q.hasErrors) where.push(sql`${sessions.errors} > 0`);
+      if (q.visitorId) where.push(eq(sessions.visitorId, q.visitorId));
+      if (q.flag)
+        where.push(
+          sql`exists (select 1 from json_each(${sessions.flags}) where value = ${q.flag})`,
+        );
+      const rows = base()
+        .where(and(...where))
+        .orderBy(sql`${sessions.startedAt} desc, ${sessions.id} desc`)
+        .limit(q.limit + 1)
+        .all();
+      return toPage(rows.map(toItem), q.limit, (s) => [s.startedAt, s.id]);
+    },
+
+    detail(id: string): SessionDetail | undefined {
+      const r = base().where(eq(sessions.id, id)).get();
+      return r
+        ? {
+            ...toItem(r),
+            projectId: r.projectId,
+            endedAt: r.endedAt,
+            exitRoute: r.exitRoute,
+            clicks: r.clicks,
+            deadClicks: r.deadClicks,
+            os: r.os,
+            viewportW: r.viewportW,
+            viewportH: r.viewportH,
+            replayFirstTs: r.replayFirstTs,
+            replayBytes: r.replayBytes,
+            behavior: behaviorOf(db, id),
+          }
+        : undefined;
+    },
+
+    /** Pageviews, errors, failed requests, frustration clicks and custom events, oldest first. */
+    timeline(sessionId: string): TimelineItem[] {
+      const rows = db
+        .select({
+          id: events.id,
+          type: events.type,
+          ts: events.ts,
+          route: events.route,
+          props: events.props,
+          issueId: errorOccurrences.issueId,
+        })
+        .from(events)
+        .leftJoin(errorOccurrences, eq(errorOccurrences.id, events.id))
+        .where(
+          and(
+            eq(events.sessionId, sessionId),
+            sql`(${events.type} in ('pageview','error','rage_click','dead_click','custom')
+              or (${events.type} = 'request' and (
+                coalesce(json_extract(${events.props}, '$.status'), 0) = 0
+                or coalesce(json_extract(${events.props}, '$.status'), 0) >= 400)))`,
+          ),
+        )
+        .orderBy(sql`${events.ts} asc, ${events.id} asc`)
+        .limit(TIMELINE_LIMIT)
+        .all();
+      return rows.map((r) => ({
+        id: r.id,
+        kind: r.type as TimelineKind,
+        ts: r.ts,
+        label: labelOf(r.type, r.route ?? '', r.props),
+        issueId: r.issueId ?? null,
+      }));
     },
   };
 });

@@ -6,7 +6,7 @@ import { TagsService } from './tags.service.ts';
 
 const projectParams = z.object({ projectId: z.string().min(1).max(64) });
 const projectTagParams = projectParams.extend({ id: z.string().min(1).max(64) });
-const sessionParams = z.object({ sessionId: z.string().min(1).max(64) });
+const sessionParams = z.object({ sessionId: z.string().min(1).max(128) });
 const sessionTagParams = sessionParams.extend({ tagId: z.string().min(1).max(64) });
 
 export const ProjectTagsController = defineController(

@@ -22,6 +22,9 @@ export const ProjectsRepo = defineProvider('ProjectsRepo', (inject) => {
     findById(id: string): ProjectRow | undefined {
       return db.select().from(projects).where(eq(projects.id, id)).get();
     },
+    findByPublicKey(publicKey: string): ProjectRow | undefined {
+      return db.select().from(projects).where(eq(projects.publicKey, publicKey)).get();
+    },
     page(cursor: string | undefined, limit: number): Page<ProjectRow> {
       const rows = db
         .select()

@@ -1,9 +1,10 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import BetterSqlite3 from 'better-sqlite3';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { makeHarness, type Harness } from '../testing/harness.ts';
+import { findMigrationsDir } from './migrations.ts';
 
 let h: Harness | undefined;
 afterEach(async () => {
@@ -46,8 +47,13 @@ describe('migrations', () => {
     const dir = h.dir;
     await h.container.close();
     const again = makeHarness({ dataDir: dir });
+    const known = (
+      JSON.parse(readFileSync(join(findMigrationsDir(), 'meta', '_journal.json'), 'utf8')) as {
+        entries: unknown[];
+      }
+    ).entries.length;
     expect(again.db().sqlite.prepare('select count(*) n from __drizzle_migrations').get()).toEqual({
-      n: 1,
+      n: known,
     });
     await again.container.close();
     h = makeHarness();

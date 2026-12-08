@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CSRF_HEADER, CSRF_VALUE } from '@app/shared';
 import { Config, loadConfig } from '../config/config.ts';
-import { override } from '../core/index.ts';
+import { override, type BootstrapOptions } from '../core/index.ts';
 import { createServer } from '../create-server.ts';
 import { Db } from '../database/database.provider.ts';
 import { sessions, visitors } from '../database/schema.ts';
@@ -21,7 +21,12 @@ interface CallOptions {
 
 /** A real app on a real temp SQLite file. No sockets: requests go straight into `app.request`. */
 export function makeHarness(
-  options: { dataDir?: string; password?: string; env?: Record<string, string> } = {},
+  options: {
+    dataDir?: string;
+    password?: string;
+    env?: Record<string, string>;
+    overrides?: BootstrapOptions['overrides'];
+  } = {},
 ) {
   const ownsDir = !options.dataDir;
   const dir = options.dataDir ?? mkdtempSync(join(tmpdir(), 'app-int-'));
@@ -34,7 +39,9 @@ export function makeHarness(
     LOG_LEVEL: 'silent',
     ...options.env,
   });
-  const { app, container } = createServer({ overrides: [override(Config, config)] });
+  const { app, container } = createServer({
+    overrides: [override(Config, config), ...(options.overrides ?? [])],
+  });
   let cookie = '';
 
   const call = (method: string, path: string, o: CallOptions = {}): Promise<Response> => {
@@ -84,6 +91,50 @@ export type Harness = ReturnType<typeof makeHarness>;
 
 export async function json<T = unknown>(res: Response): Promise<T> {
   return (await res.json()) as T;
+}
+
+const CHROME_UA =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
+let ingestCounter = 0;
+
+export interface IngestSpec {
+  anon?: string;
+  session?: string;
+  user?: string | null;
+  viewport?: { w: number; h: number };
+  /** `ts` is absolute epoch ms; the batch is sent "now", so the skew correction is a few ms. */
+  events: { type?: string; ts: number; path?: string; props?: Record<string, unknown> }[];
+}
+
+/** Sends a real batch through `POST /v1/e`, the same way the SDK does. */
+export function ingest(h: Harness, publicKey: string, spec: IngestSpec): Promise<Response> {
+  const n = () => String(++ingestCounter).padStart(8, '0');
+  return Promise.resolve(
+    h.app.request('/v1/e', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-project-key': publicKey,
+        'user-agent': CHROME_UA,
+      },
+      body: JSON.stringify({
+        batch_id: `batch-${n()}`,
+        sent_at: Date.now(),
+        sdk: { name: 'test', version: '0' },
+        session_id: spec.session ?? 'session-default',
+        anon_id: spec.anon ?? 'anon-default',
+        user_id: spec.user ?? null,
+        ...(spec.viewport ? { viewport: spec.viewport } : {}),
+        events: spec.events.map((e) => ({
+          id: `evt-${n()}`,
+          type: e.type ?? 'pageview',
+          ts: e.ts,
+          url: `https://shop.test${e.path ?? '/'}`,
+          props: e.props ?? {},
+        })),
+      }),
+    }),
+  );
 }
 
 /** A logged-in harness. */

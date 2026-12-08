@@ -7,7 +7,7 @@ import { BadRequestException } from '../core/index.ts';
 /** Position of the last row on a page: [sort time, id]. Lists sort newest first by (time desc, id desc). */
 export type KeysetCursor = readonly [number, string];
 
-const cursorSchema = z.tuple([z.number().int(), z.string().min(1).max(64)]);
+const cursorSchema = z.tuple([z.number().int(), z.string().min(1).max(128)]);
 
 export function encodeCursor(c: KeysetCursor): string {
   return Buffer.from(JSON.stringify(c)).toString('base64url');

@@ -17,7 +17,7 @@ export const router = createBrowserRouter([
       {
         element: <AppShell />,
         children: [
-          { index: true, element: <Navigate to="/projects" replace /> },
+          { index: true, element: <Navigate to="/overview" replace /> },
           {
             path: 'projects',
             lazy: async () => ({
@@ -25,9 +25,57 @@ export const router = createBrowserRouter([
             }),
           },
           {
+            path: 'overview',
+            lazy: async () => ({
+              Component: (await import('../features/analytics/overview-page.tsx')).OverviewPage,
+            }),
+          },
+          {
+            path: 'users',
+            lazy: async () => ({
+              Component: (await import('../features/users/users-page.tsx')).UsersPage,
+            }),
+          },
+          {
+            path: 'users/:id',
+            lazy: async () => ({
+              Component: (await import('../features/users/user-page.tsx')).UserPage,
+            }),
+          },
+          {
+            path: 'routes',
+            lazy: async () => ({
+              Component: (await import('../features/analytics/routes-page.tsx')).RoutesPage,
+            }),
+          },
+          {
+            path: 'heatmaps',
+            lazy: async () => ({
+              Component: (await import('../features/heatmaps/heatmaps-page.tsx')).HeatmapsPage,
+            }),
+          },
+          {
             path: 'sessions',
             lazy: async () => ({
-              Component: (await import('../features/demo/sessions-page.tsx')).SessionsPage,
+              Component: (await import('../features/sessions/sessions-page.tsx')).SessionsPage,
+            }),
+          },
+          {
+            path: 'sessions/:id',
+            lazy: async () => ({
+              Component: (await import('../features/sessions/session-page.tsx')).SessionPage,
+            }),
+          },
+          {
+            path: 'errors',
+            lazy: async () => ({
+              Component: (await import('../features/errors/errors-page.tsx')).ErrorsPage,
+            }),
+          },
+          {
+            path: 'errors/:id',
+            lazy: async () => ({
+              Component: (await import('../features/errors/issue-page.tsx')).IssuePage,
             }),
           },
           {

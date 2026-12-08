@@ -4,6 +4,7 @@ import { Field } from '@base-ui/react/field';
 import { useState, type FormEvent } from 'react';
 import { Button } from '../../shared/ui/button.tsx';
 import { useCreateProject } from './api.ts';
+import { InstallSnippet } from './install-snippet.tsx';
 
 function KeyRow({ label, value, hint }: { label: string; value: string; hint?: string }) {
   const [copied, setCopied] = useState(false);
@@ -72,6 +73,10 @@ export function NewProjectDialog() {
                 value={created.publicKey}
                 hint="Goes in the script tag on your site."
               />
+              <div className="flex flex-col gap-1.5">
+                <span className="text-sm font-medium">Install</span>
+                <InstallSnippet publicKey={created.publicKey} />
+              </div>
               <KeyRow
                 label="Secret key"
                 value={created.secretKey}

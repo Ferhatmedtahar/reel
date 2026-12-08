@@ -4,7 +4,7 @@ import { defineController } from '../../core/index.ts';
 import { AuthGuard, CsrfGuard, currentAdmin } from '../auth/auth.guard.ts';
 import { MarksService } from './marks.service.ts';
 
-const sessionParams = z.object({ sessionId: z.string().min(1).max(64) });
+const sessionParams = z.object({ sessionId: z.string().min(1).max(128) });
 const markParams = sessionParams.extend({ id: z.string().min(1).max(64) });
 
 export const MarksController = defineController(

@@ -11,6 +11,7 @@ let dir: string;
 beforeAll(() => {
   dir = mkdtempSync(join(tmpdir(), 'app-test-'));
   writeFileSync(join(dir, 'index.html'), '<!doctype html><title>t</title>');
+  writeFileSync(join(dir, 'sdk.js'), 'var AppWeb={};');
 });
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -49,5 +50,12 @@ describe('server', () => {
     const res = await server().request('/sessions/42');
     expect(res.status).toBe(200);
     expect(await res.text()).toContain('<title>t</title>');
+  });
+
+  it('hands out the SDK script as JavaScript, not as the dashboard page', async () => {
+    const res = await server().request('/sdk.js');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('javascript');
+    expect(await res.text()).toBe('var AppWeb={};');
   });
 });

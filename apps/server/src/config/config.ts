@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import { defineProvider } from '../core/index.ts';
 
+/** Optional env value: an empty string counts as not set (docker compose passes empty values through). */
+const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((v) => (v === '' ? undefined : v), schema.optional());
+
 const envSchema = z.object({
   PORT: z.coerce.number({ error: 'must be a number' }).int().min(1).max(65535).default(3000),
   DATA_DIR: z.string().min(1).default('/data'),
@@ -20,6 +24,15 @@ const envSchema = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((v) => v === 'true'),
+  /** Ingest drops known bots and headless browsers. Turn this on for end-to-end tests. */
+  INGEST_ALLOW_BOTS: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  /** Alert channels. A channel with no setting is simply off. */
+  ALERT_WEBHOOK_URL: optional(z.url({ error: 'must be a full URL' })),
+  TELEGRAM_BOT_TOKEN: optional(z.string().min(1)),
+  TELEGRAM_CHAT_ID: optional(z.string().min(1)),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   RETENTION_DAYS_EVENTS: z.coerce.number().int().min(1).default(90),
   RETENTION_DAYS_REPLAY: z.coerce.number().int().min(1).default(30),

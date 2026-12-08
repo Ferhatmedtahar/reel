@@ -9,14 +9,17 @@ WORKDIR /repo
 # Manifests first so the install layer is cached until dependencies change.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/shared/package.json packages/shared/
+COPY packages/sdk/package.json packages/sdk/
+COPY packages/integration/package.json packages/integration/
 COPY apps/server/package.json apps/server/
 COPY apps/dashboard/package.json apps/dashboard/
+COPY apps/demo/package.json apps/demo/
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 
 COPY tsconfig.base.json vite.config.ts ./
 COPY packages packages
 COPY apps apps
-RUN pnpm --filter @app/dashboard build && pnpm --filter @app/server build
+RUN pnpm --filter @app/dashboard build && pnpm --filter @app/web build && pnpm --filter @app/server build
 # Production-only dependencies for the server, native modules already compiled.
 RUN pnpm --filter @app/server deploy --prod --legacy /prod/server
 
@@ -28,6 +31,10 @@ COPY --from=build --chown=node:node /prod/server/node_modules ./node_modules
 COPY --from=build --chown=node:node /repo/apps/server/dist ./dist
 COPY --from=build --chown=node:node /repo/apps/server/drizzle ./drizzle
 COPY --from=build --chown=node:node /repo/apps/dashboard/dist ./public
+# The one-script-tag install: <script src="/sdk.js" data-key="pk_..." defer>
+COPY --from=build --chown=node:node /repo/packages/sdk/dist/sdk.iife.js ./public/sdk.js
+# The recorder, fetched by sdk.js only for sampled sessions.
+COPY --from=build --chown=node:node /repo/packages/sdk/dist/replay.iife.js ./public/sdk-replay.js
 # Created and owned by `node` so a fresh named volume mounted here is writable.
 RUN mkdir -p /data && chown node:node /data
 USER node

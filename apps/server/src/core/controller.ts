@@ -30,7 +30,7 @@ export interface HandlerArgs<S extends RouteSchemas> extends RequestContext {
   params: Parsed<S, 'params'>;
 }
 
-export type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
+export type Method = 'get' | 'post' | 'put' | 'patch' | 'delete' | 'options';
 
 export interface RouteDef {
   method: Method;
@@ -71,6 +71,12 @@ export interface RouteBuilder {
     handler: (args: HandlerArgs<S>) => unknown,
     options?: RouteOptions<S>,
   ): RouteDef;
+  /** CORS preflight. Mostly useful for public endpoints such as ingest. */
+  options<S extends RouteSchemas = {}>(
+    path: string,
+    handler: (args: HandlerArgs<S>) => unknown,
+    options?: RouteOptions<S>,
+  ): RouteDef;
 }
 
 export interface Controller {
@@ -100,6 +106,7 @@ const routeBuilder: RouteBuilder = {
   put: makeRoute('put'),
   patch: makeRoute('patch'),
   delete: makeRoute('delete'),
+  options: makeRoute('options'),
 };
 
 /**

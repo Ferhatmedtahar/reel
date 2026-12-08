@@ -1,6 +1,6 @@
 import type { ErrorCode } from '@app/shared';
 
-export type ErrorStatus = 400 | 401 | 403 | 404 | 409 | 429 | 500;
+export type ErrorStatus = 400 | 401 | 403 | 404 | 409 | 413 | 429 | 500;
 
 /** Throw these anywhere. The exception filter is the only thing that turns them into responses. */
 export class AppException extends Error {
@@ -54,5 +54,11 @@ export class ConflictException extends AppException {
 export class RateLimitException extends AppException {
   constructor(readonly retryAfterSeconds: number) {
     super(429, 'rate_limited', 'Too many requests');
+  }
+}
+
+export class PayloadTooLargeException extends AppException {
+  constructor(message = 'Payload too large') {
+    super(413, 'payload_too_large', message);
   }
 }

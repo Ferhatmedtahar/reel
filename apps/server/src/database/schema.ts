@@ -218,3 +218,169 @@ export const replayMarks = sqliteTable(
   },
   (t) => [index('replay_marks_session_idx').on(t.sessionId, t.offsetMs)],
 );
+
+export const requests = sqliteTable(
+  'requests',
+  {
+    /** The id of the `request` event that produced the row, so a retried batch cannot duplicate it. */
+    id: text('id').primaryKey(),
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    sessionId: text('session_id').references(() => sessions.id, { onDelete: 'cascade' }),
+    requestId: text('request_id'),
+    traceId: text('trace_id'),
+    source: text('source', { enum: ['browser', 'server'] }).notNull(),
+    method: text('method').notNull(),
+    route: text('route').notNull(),
+    status: integer('status').notNull(),
+    durationMs: integer('duration_ms').notNull().default(0),
+    ts: integer('ts').notNull(),
+  },
+  (t) => [
+    index('requests_project_ts_idx').on(t.projectId, t.ts),
+    index('requests_session_ts_idx').on(t.sessionId, t.ts),
+    index('requests_request_idx').on(t.projectId, t.requestId),
+  ],
+);
+
+export const issues = sqliteTable(
+  'issues',
+  {
+    id: text('id').primaryKey(),
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    fingerprint: text('fingerprint').notNull(),
+    title: text('title').notNull(),
+    status: text('status', { enum: ['open', 'resolved', 'ignored'] })
+      .notNull()
+      .default('open'),
+    firstSeen: integer('first_seen').notNull(),
+    lastSeen: integer('last_seen').notNull(),
+    count: integer('count').notNull().default(0),
+    usersAffected: integer('users_affected').notNull().default(0),
+  },
+  (t) => [
+    uniqueIndex('issues_fingerprint_idx').on(t.projectId, t.fingerprint),
+    index('issues_page_idx').on(t.projectId, t.lastSeen, t.id),
+    index('issues_status_page_idx').on(t.projectId, t.status, t.lastSeen, t.id),
+  ],
+);
+
+export const errorOccurrences = sqliteTable(
+  'error_occurrences',
+  {
+    /** The id of the `error` event, for the same idempotency reason as `requests.id`. */
+    id: text('id').primaryKey(),
+    issueId: text('issue_id')
+      .notNull()
+      .references(() => issues.id, { onDelete: 'cascade' }),
+    sessionId: text('session_id')
+      .notNull()
+      .references(() => sessions.id, { onDelete: 'cascade' }),
+    visitorId: text('visitor_id')
+      .notNull()
+      .references(() => visitors.id, { onDelete: 'cascade' }),
+    ts: integer('ts').notNull(),
+    route: text('route'),
+    message: text('message').notNull(),
+    stack: text('stack'),
+    requestId: text('request_id'),
+  },
+  (t) => [
+    index('error_occurrences_page_idx').on(t.issueId, t.ts, t.id),
+    index('error_occurrences_visitor_idx').on(t.issueId, t.visitorId),
+    index('error_occurrences_session_idx').on(t.sessionId, t.ts),
+  ],
+);
+
+export const alertRules = sqliteTable(
+  'alert_rules',
+  {
+    id: text('id').primaryKey(),
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    type: text('type', {
+      enum: ['new_issue', 'regression', 'spike', 'failing_requests'],
+    }).notNull(),
+    config: text('config', { mode: 'json' })
+      .$type<Record<string, number>>()
+      .notNull()
+      .default(sql`'{}'`),
+    channel: text('channel', { enum: ['webhook', 'telegram'] }).notNull(),
+    enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
+    createdAt: integer('created_at').notNull(),
+  },
+  (t) => [uniqueIndex('alert_rules_unique_idx').on(t.projectId, t.type, t.channel)],
+);
+
+export const alertDeliveries = sqliteTable(
+  'alert_deliveries',
+  {
+    id: text('id').primaryKey(),
+    ruleId: text('rule_id')
+      .notNull()
+      .references(() => alertRules.id, { onDelete: 'cascade' }),
+    /** Null for alerts that are about a whole project, such as a failing request rate. */
+    issueId: text('issue_id').references(() => issues.id, { onDelete: 'cascade' }),
+    sentAt: integer('sent_at').notNull(),
+    status: text('status', { enum: ['pending', 'sent', 'failed', 'rate_limited'] }).notNull(),
+    attempts: integer('attempts').notNull().default(0),
+    detail: text('detail'),
+  },
+  (t) => [
+    index('alert_deliveries_cooldown_idx').on(t.ruleId, t.issueId, t.sentAt),
+    index('alert_deliveries_page_idx').on(t.sentAt, t.id),
+  ],
+);
+
+/** One stored piece of a recording. The bytes live in ReplayStorage; this row says where and what. */
+export const replayChunks = sqliteTable(
+  'replay_chunks',
+  {
+    sessionId: text('session_id')
+      .notNull()
+      .references(() => sessions.id, { onDelete: 'cascade' }),
+    seq: integer('seq').notNull(),
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    /** Server-clock times: the client's rrweb timestamps shifted by that batch's clock skew. */
+    firstTs: integer('first_ts').notNull(),
+    lastTs: integer('last_ts').notNull(),
+    eventCount: integer('event_count').notNull(),
+    hasSnapshot: integer('has_snapshot', { mode: 'boolean' }).notNull(),
+    /** Compressed size on disk. */
+    bytes: integer('bytes').notNull(),
+    storageKey: text('storage_key').notNull(),
+    createdAt: integer('created_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.sessionId, t.seq] }),
+    index('replay_chunks_retention_idx').on(t.projectId, t.firstTs),
+  ],
+);
+
+/**
+ * Summed heatmap cells, one row per (project, route, viewport class, UTC day, kind, cell). Filled at ingest
+ * from page summaries. Day granularity keeps the table small; ranges are rounded to whole days.
+ */
+export const heatmapCells = sqliteTable(
+  'heatmap_cells',
+  {
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    route: text('route').notNull(),
+    viewport: text('viewport', { enum: ['mobile', 'tablet', 'desktop'] }).notNull(),
+    /** UTC day as epoch ms of its midnight. */
+    day: integer('day').notNull(),
+    kind: text('kind', { enum: ['click', 'move'] }).notNull(),
+    x: integer('x').notNull(),
+    y: integer('y').notNull(),
+    count: integer('count').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.projectId, t.route, t.viewport, t.kind, t.day, t.x, t.y] })],
+);

@@ -44,6 +44,11 @@ export const ProjectsService = defineProvider('ProjectsService', (inject) => {
       repo.insert(row);
       return { ...toDto(row), secretKey };
     },
+    /** Used by ingest to turn a `pk_` key into a project. Returns undefined for an unknown key. */
+    findByPublicKey(publicKey: string): Project | undefined {
+      const row = repo.findByPublicKey(publicKey);
+      return row ? toDto(row) : undefined;
+    },
     list(query: PageQuery): Page<Project> {
       const page = repo.page(query.cursor, query.limit);
       return { items: page.items.map(toDto), nextCursor: page.nextCursor };

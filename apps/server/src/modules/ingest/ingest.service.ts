@@ -1,0 +1,121 @@
+import {
+  normalizeRoute,
+  sanitizeUrl,
+  SUMMARY_MAX_PROPS_BYTES,
+  type EventBatch,
+  type Project,
+} from '@app/shared';
+import { LoggerProvider } from '../../common/logger.ts';
+import { Config } from '../../config/config.ts';
+import { defineProvider } from '../../core/index.ts';
+import { AlertsService } from '../alerts/alerts.service.ts';
+import { ErrorsService } from '../errors/errors.service.ts';
+import { IngestRepo, type StoredEvent } from './ingest.repo.ts';
+import { isBot, parseUserAgent } from './user-agent.ts';
+
+const MAX_PROPS_BYTES = 8 * 1024;
+const MAX_TRAITS_BYTES = 4 * 1024;
+const MAX_TRAIT_KEYS = 50;
+/** Events older than this are dropped: a phone that was offline for a month is not live data. */
+const MAX_EVENT_AGE_MS = 31 * 24 * 3600_000;
+
+export interface IngestMeta {
+  userAgent?: string;
+  /** Injected so tests control the clock. */
+  now?: number;
+}
+
+export interface IngestResult {
+  /** False when the batch was a bot and was silently dropped. */
+  accepted: boolean;
+  stored: number;
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+function limitedProps(type: string, props: Record<string, unknown>): Record<string, unknown> {
+  const max = type === 'interaction_summary' ? SUMMARY_MAX_PROPS_BYTES : MAX_PROPS_BYTES;
+  return JSON.stringify(props).length > max ? { _truncated: true } : props;
+}
+
+function limitedTraits(value: unknown): Record<string, unknown> {
+  if (!isRecord(value)) return {};
+  const entries = Object.entries(value).slice(0, MAX_TRAIT_KEYS);
+  const traits = Object.fromEntries(entries);
+  return JSON.stringify(traits).length > MAX_TRAITS_BYTES ? {} : traits;
+}
+
+export const IngestService = defineProvider('IngestService', (inject) => {
+  const repo = inject(IngestRepo);
+  const config = inject(Config);
+  const errors = inject(ErrorsService);
+  const alerts = inject(AlertsService);
+  const logger = inject(LoggerProvider);
+  return {
+    record(project: Project, batch: EventBatch, meta: IngestMeta = {}): IngestResult {
+      if (!config.INGEST_ALLOW_BOTS && isBot(meta.userAgent)) return { accepted: false, stored: 0 };
+
+      const now = meta.now ?? Date.now();
+      // Clock skew: shift every timestamp by how far the client clock is from ours (brief section 6).
+      const skew = now - batch.sent_at;
+
+      const stored: StoredEvent[] = batch.events
+        .map((e) => {
+          const url = sanitizeUrl(e.url);
+          return {
+            id: e.id,
+            type: e.type,
+            ts: Math.min(e.ts + skew, now),
+            url,
+            route: e.route ?? normalizeRoute(url),
+            props: limitedProps(e.type, e.props),
+          };
+        })
+        .filter((e) => e.ts >= now - MAX_EVENT_AGE_MS)
+        .sort((a, b) => a.ts - b.ts);
+      if (stored.length === 0) return { accepted: true, stored: 0 };
+
+      let userId = batch.user_id;
+      let traits: Record<string, unknown> = {};
+      for (const e of batch.events) {
+        if (e.type !== 'identify') continue;
+        if (typeof e.props.userId === 'string' && e.props.userId) userId = e.props.userId;
+        traits = { ...traits, ...limitedTraits(e.props.traits) };
+      }
+
+      const sessionId = `${project.id}:${batch.session_id}`;
+      const result = repo.write({
+        projectId: project.id,
+        anonId: batch.anon_id,
+        userId,
+        traits,
+        sessionId,
+        ua: parseUserAgent(meta.userAgent),
+        viewport: batch.viewport,
+        events: stored,
+      });
+
+      // Downstream work only sees events that were really new, and a failure there must not fail ingest.
+      try {
+        const failures = result.inserted.filter((e) => e.type === 'error');
+        errors.record(
+          project,
+          failures.map((e) => ({
+            eventId: e.id,
+            ts: e.ts,
+            route: e.route,
+            sessionId,
+            visitorId: result.visitorId,
+            props: e.props,
+          })),
+        );
+        if (result.inserted.some((e) => e.type === 'request'))
+          alerts.evaluateFailingRequests(project);
+      } catch (e) {
+        logger.error({ err: e }, 'could not process errors for a batch');
+      }
+      return { accepted: true, stored: result.inserted.length };
+    },
+  };
+});
