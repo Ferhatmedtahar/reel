@@ -7,14 +7,23 @@ import type {
   TimelineItem,
   TimelineKind,
 } from '@app/shared';
-import { and, eq, gte, lt, sql, type SQL } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNotNull, lt, or, sql, type SQL } from 'drizzle-orm';
 import { defineProvider } from '../../core/index.ts';
 import { Db, type AppDb } from '../../database/database.provider.ts';
 import { decodeCursor, keysetBefore, toPage } from '../../database/keyset.ts';
-import { errorOccurrences, events, sessions, visitors } from '../../database/schema.ts';
+import {
+  errorOccurrences,
+  events,
+  logs,
+  requests,
+  sessions,
+  visitors,
+} from '../../database/schema.ts';
 
 /** The timeline is bounded: a very long session shows its first events, never an unbounded response. */
 export const TIMELINE_LIMIT = 1000;
+/** A server request this slow shows in the session timeline even when it succeeded. */
+const SLOW_SERVER_MS = 1000;
 
 const cols = {
   id: sessions.id,
@@ -182,8 +191,109 @@ export const SessionsRepo = defineProvider('SessionsRepo', (inject) => {
         : undefined;
     },
 
-    /** Pageviews, errors, failed requests, frustration clicks and custom events, oldest first. */
+    /**
+     * Pageviews, errors, failed requests, frustration clicks, custom events and console output, plus the
+     * backend side of the session: server errors, failed or slow server requests and server logs that share
+     * a trace id with one of the session's browser requests. Oldest first, at most TIMELINE_LIMIT items.
+     */
     timeline(sessionId: string): TimelineItem[] {
+      const browser = this.browserTimeline(sessionId);
+      const backend = this.backendTimeline(sessionId);
+      if (backend.length === 0) return browser;
+      return [...browser, ...backend]
+        .sort((a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1))
+        .slice(0, TIMELINE_LIMIT);
+    },
+
+    backendTimeline(sessionId: string): TimelineItem[] {
+      const session = db
+        .select({ projectId: sessions.projectId })
+        .from(sessions)
+        .where(eq(sessions.id, sessionId))
+        .get();
+      if (!session) return [];
+      const traceIds = db
+        .selectDistinct({ id: requests.traceId })
+        .from(requests)
+        .where(
+          and(
+            eq(requests.sessionId, sessionId),
+            eq(requests.source, 'browser'),
+            isNotNull(requests.traceId),
+          ),
+        )
+        .limit(TIMELINE_LIMIT)
+        .all()
+        .map((r) => r.id!);
+      const byTrace = traceIds.length > 0;
+      const items: TimelineItem[] = [];
+
+      if (byTrace) {
+        for (const r of db
+          .select()
+          .from(requests)
+          .where(
+            and(
+              eq(requests.projectId, session.projectId),
+              eq(requests.source, 'server'),
+              inArray(requests.traceId, traceIds),
+              or(
+                gte(requests.status, 400),
+                eq(requests.status, 0),
+                gte(requests.durationMs, SLOW_SERVER_MS),
+              ),
+            ),
+          )
+          .limit(TIMELINE_LIMIT)
+          .all()) {
+          items.push({
+            id: r.id,
+            kind: 'server_request',
+            ts: r.ts,
+            label: `${r.method} ${r.route} ${r.status} · ${r.durationMs} ms`,
+            issueId: null,
+          });
+        }
+        for (const o of db
+          .select()
+          .from(errorOccurrences)
+          .where(
+            and(eq(errorOccurrences.source, 'server'), inArray(errorOccurrences.traceId, traceIds)),
+          )
+          .limit(TIMELINE_LIMIT)
+          .all()) {
+          items.push({
+            id: o.id,
+            kind: 'server_error',
+            ts: o.ts,
+            label: o.message,
+            issueId: o.issueId,
+          });
+        }
+      }
+
+      const sessionLogs = eq(logs.sessionId, sessionId);
+      const traceLogs = byTrace
+        ? and(eq(logs.projectId, session.projectId), inArray(logs.traceId, traceIds))
+        : undefined;
+      for (const l of db
+        .select()
+        .from(logs)
+        .where(traceLogs ? or(sessionLogs, traceLogs) : sessionLogs)
+        .limit(TIMELINE_LIMIT)
+        .all()) {
+        items.push({
+          id: l.id,
+          kind: 'log',
+          ts: l.ts,
+          label: `${l.source === 'server' ? 'server ' : ''}${l.level}: ${l.message}`,
+          issueId: null,
+        });
+      }
+      return items;
+    },
+
+    browserTimeline(sessionId: string): TimelineItem[] {
       const rows = db
         .select({
           id: events.id,

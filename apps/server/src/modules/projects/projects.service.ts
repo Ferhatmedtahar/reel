@@ -25,11 +25,13 @@ const toDto = (r: ProjectRow): Project => ({
 /** Secret keys are only ever compared by hash, so ingest can verify them without storing them. */
 export const hashSecretKey = (secret: string) => createHash('sha256').update(secret).digest('hex');
 
+const newSecretKey = () => `sk_${randomBytes(24).toString('base64url')}`;
+
 export const ProjectsService = defineProvider('ProjectsService', (inject) => {
   const repo = inject(ProjectsRepo);
   return {
     create(body: CreateProjectBody): CreatedProject {
-      const secretKey = `sk_${randomBytes(24).toString('base64url')}`;
+      const secretKey = newSecretKey();
       const row: ProjectRow = {
         id: newId(),
         name: body.name,
@@ -48,6 +50,22 @@ export const ProjectsService = defineProvider('ProjectsService', (inject) => {
     findByPublicKey(publicKey: string): Project | undefined {
       const row = repo.findByPublicKey(publicKey);
       return row ? toDto(row) : undefined;
+    },
+    /**
+     * Used by `/v1/server` to turn an `sk_` key into a project. The lookup is by sha256 of the key, so
+     * the comparison happens on a digest and never on the secret itself.
+     */
+    findBySecretKey(secretKey: string): Project | undefined {
+      if (!secretKey.startsWith('sk_')) return undefined;
+      const row = repo.findBySecretKeyHash(hashSecretKey(secretKey));
+      return row ? toDto(row) : undefined;
+    },
+    /** Issues a new secret key and invalidates the old one at once. The key is returned only here. */
+    rotateSecretKey(id: string): { secretKey: string } {
+      this.get(id);
+      const secretKey = newSecretKey();
+      repo.setSecretKeyHash(id, hashSecretKey(secretKey));
+      return { secretKey };
     },
     list(query: PageQuery): Page<Project> {
       const page = repo.page(query.cursor, query.limit);

@@ -18,15 +18,33 @@ function OccurrenceRow({ o }: { o: Occurrence }) {
       </time>
       <span className="hidden truncate text-sm text-muted md:block">{o.route ?? '-'}</span>
       <span className="hidden truncate text-sm md:block" title={o.message}>
+        {o.source === 'server' ? (
+          <span className="mr-2 rounded bg-raised px-1.5 py-0.5 text-xs font-medium text-muted">
+            Backend
+          </span>
+        ) : null}
         {o.message}
       </span>
-      <Link
-        to={`/sessions/${encodeURIComponent(o.sessionId)}?at=${o.ts}`}
-        className="text-right text-sm font-medium text-accent-ink hover:underline"
-        aria-label={`Watch the session where this happened at ${formatDateTime(o.ts)}`}
-      >
-        Watch
-      </Link>
+      {o.sessionId ? (
+        <Link
+          to={`/sessions/${encodeURIComponent(o.sessionId)}?at=${o.ts}`}
+          className="text-right text-sm font-medium text-accent-ink hover:underline"
+          aria-label={`Watch the session where this happened at ${formatDateTime(o.ts)}`}
+        >
+          Watch
+        </Link>
+      ) : (
+        <span
+          className="text-right text-sm text-muted"
+          title={
+            o.traceId
+              ? `Trace ${o.traceId}: shown in the session that made this request`
+              : undefined
+          }
+        >
+          No session
+        </span>
+      )}
     </div>
   );
 }

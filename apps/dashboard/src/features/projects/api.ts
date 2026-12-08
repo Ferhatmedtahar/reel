@@ -30,3 +30,14 @@ export function useCreateProject() {
     onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
   });
 }
+
+/** Issues a new secret key. The old one stops working at once; the new one is shown only in the response. */
+export function useRotateSecretKey(projectId: string) {
+  return useMutation({
+    mutationFn: () =>
+      api<{ secretKey: string }>(
+        'POST',
+        `/api/projects/${encodeURIComponent(projectId)}/secret-key`,
+      ),
+  });
+}

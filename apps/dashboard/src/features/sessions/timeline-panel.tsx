@@ -10,6 +10,9 @@ const KIND_LABEL: Record<Marker['kind'], string> = {
   rage_click: 'Rage click',
   dead_click: 'Dead click',
   custom: 'Event',
+  log: 'Console',
+  server_request: 'Backend request',
+  server_error: 'Backend error',
   mark: 'Note',
 };
 
@@ -114,7 +117,7 @@ export function TimelinePanel({
                   </span>
                   <span className="min-w-0">
                     <span
-                      className={`block text-xs font-medium ${m.kind === 'error' || m.kind === 'request' || m.kind === 'rage_click' ? 'text-accent-ink' : 'text-muted'}`}
+                      className={`block text-xs font-medium ${m.kind === 'error' || m.kind === 'server_error' || m.kind === 'request' || m.kind === 'server_request' || m.kind === 'rage_click' ? 'text-accent-ink' : 'text-muted'}`}
                     >
                       {KIND_LABEL[m.kind]}
                     </span>

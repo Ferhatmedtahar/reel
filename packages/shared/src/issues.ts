@@ -15,9 +15,14 @@ export interface Issue {
   usersAffected: number;
 }
 
+export type ErrorSource = 'browser' | 'server';
+
 export interface Occurrence {
   id: string;
-  sessionId: string;
+  /** Null for a backend error that no browser session is linked to. */
+  sessionId: string | null;
+  source: ErrorSource;
+  traceId: string | null;
   ts: number;
   route: string | null;
   message: string;

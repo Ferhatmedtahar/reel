@@ -37,6 +37,48 @@ const text = (v: unknown): string => {
   }
 };
 
+/** First argument of every line the SDK itself prints. */
+export const SDK_LOG_TAG = '[app]';
+
+export type ConsoleMethod = 'error' | 'warn' | 'info' | 'log' | 'debug';
+
+/**
+ * Console output as `log` events. Wraps only the given methods, restores them on stop, and ignores calls
+ * made while reporting (the SDK's own debug output must not feed itself).
+ */
+export function watchConsole(
+  methods: ConsoleMethod[],
+  report: (level: 'error' | 'warn' | 'info' | 'debug', message: string) => void,
+): () => void {
+  const c = globalThis.console as unknown as Record<ConsoleMethod, (...a: unknown[]) => void>;
+  if (!c) return noop;
+  let busy = false;
+  const undo: (() => void)[] = [];
+  for (const m of methods) {
+    const original = c[m];
+    if (typeof original !== 'function') continue;
+    const wrapped = function (this: unknown, ...args: unknown[]) {
+      // The SDK's own debug output starts with its tag; it must never be reported as the app's.
+      if (!busy && args[0] !== SDK_LOG_TAG) {
+        busy = true;
+        try {
+          report(m === 'log' ? 'info' : m, args.map(text).join(' ').slice(0, 1024));
+        } catch {
+          // never throw into the host app
+        } finally {
+          busy = false;
+        }
+      }
+      return original.apply(this, args);
+    };
+    c[m] = wrapped;
+    undo.push(() => {
+      if (c[m] === wrapped) c[m] = original;
+    });
+  }
+  return () => undo.forEach((u) => u());
+}
+
 /** Uncaught errors, unhandled promise rejections and (optionally) `console.error`. */
 export function watchErrors(report: (e: ErrorInfo) => void, includeConsole: boolean): () => void {
   const g = globalThis;

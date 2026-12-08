@@ -2,12 +2,13 @@ import type { Project } from '@app/shared';
 import { DataList } from '../../shared/ui/data-list.tsx';
 import { useProjects } from './api.ts';
 import { NewProjectDialog } from './new-project-dialog.tsx';
+import { ServerKeyDialog } from './server-key-dialog.tsx';
 
 const fmtDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 
 function ProjectRow({ p }: { p: Project }) {
   return (
-    <div className="grid h-full grid-cols-[1fr_auto] items-center gap-4 px-4 hover:bg-raised md:grid-cols-[14rem_1fr_12rem_8rem]">
+    <div className="grid h-full grid-cols-[1fr_auto_auto] items-center gap-4 px-4 hover:bg-raised md:grid-cols-[14rem_1fr_12rem_8rem_auto]">
       <span className="truncate text-sm font-medium">{p.name}</span>
       <code className="hidden truncate font-mono text-xs text-muted md:block">{p.publicKey}</code>
       {/* An empty allow-list means any site can send data. Say so (brief section 6). */}
@@ -25,6 +26,7 @@ function ProjectRow({ p }: { p: Project }) {
       >
         {fmtDate.format(p.createdAt)}
       </time>
+      <ServerKeyDialog project={p} />
     </div>
   );
 }

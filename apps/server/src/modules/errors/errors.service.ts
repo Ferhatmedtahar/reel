@@ -32,10 +32,14 @@ const text = (v: unknown, max: number): string | null =>
 export interface ErrorEventInput {
   eventId: string;
   ts: number;
-  route: string;
-  sessionId: string;
-  visitorId: string;
+  route: string | null;
+  /** Null for a backend error: it is linked to a session on read, through `traceId`. */
+  sessionId: string | null;
+  visitorId: string | null;
   props: Record<string, unknown>;
+  traceId?: string | null;
+  /** Default `browser`. Backend errors group separately, so the same message in both is two issues. */
+  source?: 'browser' | 'server';
 }
 
 export const ErrorsService = defineProvider('ErrorsService', (inject) => {
@@ -56,10 +60,11 @@ export const ErrorsService = defineProvider('ErrorsService', (inject) => {
         const name = text(e.props.name, 100) ?? 'Error';
         const message = text(e.props.message, 1000) ?? '(no message)';
         const stack = text(e.props.stack, 4000);
+        const source = e.source ?? 'browser';
         const result = repo.record({
           eventId: e.eventId,
           projectId: project.id,
-          fingerprint: fingerprint(name, message, stack),
+          fingerprint: fingerprint(source === 'server' ? `server:${name}` : name, message, stack),
           title: `${name}: ${message}`.slice(0, 200),
           sessionId: e.sessionId,
           visitorId: e.visitorId,
@@ -68,6 +73,8 @@ export const ErrorsService = defineProvider('ErrorsService', (inject) => {
           message,
           stack,
           requestId: text(e.props.request_id, 64),
+          traceId: e.traceId ?? null,
+          source,
         });
         if (!result) continue;
         const issue = toIssue(result.issue);
@@ -75,7 +82,7 @@ export const ErrorsService = defineProvider('ErrorsService', (inject) => {
           project: { id: project.id, name: project.name },
           issue,
           route: e.route,
-          session: { id: e.sessionId, ts: e.ts },
+          session: e.sessionId ? { id: e.sessionId, ts: e.ts } : undefined,
         };
         if (result.isNew) alerts.notifyIssue('new_issue', subject);
         else if (result.regression) alerts.notifyIssue('regression', subject);

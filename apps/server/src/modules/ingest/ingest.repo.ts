@@ -1,10 +1,11 @@
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { newId } from '../../common/ids.ts';
-import { normalizeRoute, viewportClass } from '@app/shared';
+import { normalizeRoute, viewportClass, type LogLevel } from '@app/shared';
 import { defineProvider } from '../../core/index.ts';
 import { Db, type AppDb } from '../../database/database.provider.ts';
-import { events, heatmapCells, requests, sessions, visitors } from '../../database/schema.ts';
+import { events, heatmapCells, logs, requests, sessions, visitors } from '../../database/schema.ts';
 import { parseCells, utcDay } from './cells.ts';
+import { logLevel, logMessage } from './log-text.ts';
 import { computeFlags } from './flags.ts';
 
 export interface StoredEvent {
@@ -14,6 +15,29 @@ export interface StoredEvent {
   url: string;
   route: string;
   props: Record<string, unknown>;
+}
+
+export interface ServerRequestRow {
+  id: string;
+  ts: number;
+  traceId: string | null;
+  requestId: string | null;
+  method: string;
+  route: string;
+  status: number;
+  durationMs: number;
+}
+
+export interface LogRow {
+  id: string;
+  ts: number;
+  traceId: string | null;
+  sessionId: string | null;
+  source: 'browser' | 'server';
+  level: LogLevel;
+  message: string;
+  attrs: Record<string, unknown>;
+  route: string | null;
 }
 
 export interface WriteInput {
@@ -55,6 +79,25 @@ function insertRequest(tx: Pick<AppDb, 'insert'>, input: WriteInput, e: StoredEv
       route: normalizeRoute(str(p.target, 2048) ?? e.url),
       status: Number.isFinite(status) ? Math.max(0, Math.min(999, Math.round(status))) : 0,
       durationMs: Number.isFinite(duration) ? Math.max(0, Math.round(duration)) : 0,
+      ts: e.ts,
+    })
+    .onConflictDoNothing()
+    .run();
+}
+
+/** A browser `log` event (console output) becomes one row in `logs`, scrubbed like a server log. */
+function insertLog(tx: Pick<AppDb, 'insert'>, input: WriteInput, e: StoredEvent): void {
+  tx.insert(logs)
+    .values({
+      id: e.id,
+      projectId: input.projectId,
+      sessionId: input.sessionId,
+      traceId: null,
+      source: 'browser',
+      level: logLevel(e.props.level),
+      message: logMessage(typeof e.props.message === 'string' ? e.props.message : ''),
+      attrs: {},
+      route: e.route,
       ts: e.ts,
     })
     .onConflictDoNothing()
@@ -208,6 +251,7 @@ export const IngestRepo = defineProvider('IngestRepo', (inject) => {
           fresh.push(e);
           if (e.type === 'request') insertRequest(tx, input, e);
           if (e.type === 'interaction_summary') addCells(tx, input, e);
+          if (e.type === 'log') insertLog(tx, input, e);
           if (e.type === 'pageview') {
             added.pageviews += 1;
             lastPageview = e;
@@ -241,6 +285,30 @@ export const IngestRepo = defineProvider('IngestRepo', (inject) => {
         }
         if (added.total > 0) refreshFlags(tx, input.sessionId);
         return { visitorId: visitor.id, inserted: fresh };
+      });
+    },
+    /**
+     * One transaction for a backend batch. Rows are keyed by event id, so a retried batch inserts nothing.
+     * Returns how many rows were new.
+     */
+    writeServer(projectId: string, reqs: ServerRequestRow[], logRows: LogRow[]): number {
+      return db.transaction((tx) => {
+        let inserted = 0;
+        for (const r of reqs) {
+          inserted += tx
+            .insert(requests)
+            .values({ ...r, projectId, sessionId: null, source: 'server' })
+            .onConflictDoNothing()
+            .run().changes;
+        }
+        for (const l of logRows) {
+          inserted += tx
+            .insert(logs)
+            .values({ ...l, projectId })
+            .onConflictDoNothing()
+            .run().changes;
+        }
+        return inserted;
       });
     },
   };

@@ -241,6 +241,35 @@ export const requests = sqliteTable(
     index('requests_project_ts_idx').on(t.projectId, t.ts),
     index('requests_session_ts_idx').on(t.sessionId, t.ts),
     index('requests_request_idx').on(t.projectId, t.requestId),
+    index('requests_trace_idx').on(t.projectId, t.traceId),
+  ],
+);
+
+/**
+ * Server logs (`@app/node`) and browser console output (`log` events). Messages are scrubbed before they
+ * are stored. A server log has no session; it is linked to one on read, through its trace id.
+ */
+export const logs = sqliteTable(
+  'logs',
+  {
+    /** The id of the source event, so a retried batch cannot duplicate it. */
+    id: text('id').primaryKey(),
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    sessionId: text('session_id').references(() => sessions.id, { onDelete: 'cascade' }),
+    traceId: text('trace_id'),
+    source: text('source', { enum: ['browser', 'server'] }).notNull(),
+    level: text('level', { enum: ['debug', 'info', 'warn', 'error'] }).notNull(),
+    message: text('message').notNull(),
+    attrs: text('attrs', { mode: 'json' }).$type<Record<string, unknown>>().notNull().default({}),
+    route: text('route'),
+    ts: integer('ts').notNull(),
+  },
+  (t) => [
+    index('logs_project_ts_idx').on(t.projectId, t.ts),
+    index('logs_trace_idx').on(t.projectId, t.traceId),
+    index('logs_session_ts_idx').on(t.sessionId, t.ts),
   ],
 );
 
@@ -276,22 +305,24 @@ export const errorOccurrences = sqliteTable(
     issueId: text('issue_id')
       .notNull()
       .references(() => issues.id, { onDelete: 'cascade' }),
-    sessionId: text('session_id')
-      .notNull()
-      .references(() => sessions.id, { onDelete: 'cascade' }),
-    visitorId: text('visitor_id')
-      .notNull()
-      .references(() => visitors.id, { onDelete: 'cascade' }),
+    /** Null for a backend error: it is linked to a session on read, through its trace id. */
+    sessionId: text('session_id').references(() => sessions.id, { onDelete: 'cascade' }),
+    visitorId: text('visitor_id').references(() => visitors.id, { onDelete: 'cascade' }),
     ts: integer('ts').notNull(),
     route: text('route'),
     message: text('message').notNull(),
     stack: text('stack'),
     requestId: text('request_id'),
+    traceId: text('trace_id'),
+    source: text('source', { enum: ['browser', 'server'] })
+      .notNull()
+      .default('browser'),
   },
   (t) => [
     index('error_occurrences_page_idx').on(t.issueId, t.ts, t.id),
     index('error_occurrences_visitor_idx').on(t.issueId, t.visitorId),
     index('error_occurrences_session_idx').on(t.sessionId, t.ts),
+    index('error_occurrences_trace_idx').on(t.traceId),
   ],
 );
 

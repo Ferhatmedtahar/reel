@@ -14,13 +14,15 @@ export interface OccurrenceInput {
   projectId: string;
   fingerprint: string;
   title: string;
-  sessionId: string;
-  visitorId: string;
+  sessionId: string | null;
+  visitorId: string | null;
   ts: number;
   route: string | null;
   message: string;
   stack: string | null;
   requestId: string | null;
+  traceId: string | null;
+  source: 'browser' | 'server';
 }
 
 export interface RecordResult {
@@ -58,18 +60,22 @@ export const ErrorsRepo = defineProvider('ErrorsRepo', (inject) => {
             })
             .run();
         }
-        const seenByVisitor = existing
-          ? tx
-              .select({ n: count() })
-              .from(errorOccurrences)
-              .where(
-                and(
-                  eq(errorOccurrences.issueId, issueId),
-                  eq(errorOccurrences.visitorId, i.visitorId),
-                ),
-              )
-              .get()!.n > 0
-          : false;
+        // A backend error has no visitor, so it never counts as another affected user.
+        const visitorId = i.visitorId;
+        const seenByVisitor = !visitorId
+          ? true
+          : existing
+            ? tx
+                .select({ n: count() })
+                .from(errorOccurrences)
+                .where(
+                  and(
+                    eq(errorOccurrences.issueId, issueId),
+                    eq(errorOccurrences.visitorId, visitorId),
+                  ),
+                )
+                .get()!.n > 0
+            : false;
         const inserted = tx
           .insert(errorOccurrences)
           .values({
@@ -82,6 +88,8 @@ export const ErrorsRepo = defineProvider('ErrorsRepo', (inject) => {
             message: i.message,
             stack: i.stack,
             requestId: i.requestId,
+            traceId: i.traceId,
+            source: i.source,
           })
           .onConflictDoNothing()
           .run().changes;
@@ -168,6 +176,8 @@ export const ErrorsRepo = defineProvider('ErrorsRepo', (inject) => {
           message: r.message,
           stack: r.stack,
           requestId: r.requestId,
+          source: r.source,
+          traceId: r.traceId,
         })),
         nextCursor: page.nextCursor,
       };

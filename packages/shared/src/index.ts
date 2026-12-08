@@ -13,4 +13,6 @@ export * from './preferences.ts';
 export * from './projects.ts';
 export * from './replay.ts';
 export * from './route.ts';
+export * from './scrub.ts';
+export * from './server-events.ts';
 export * from './tags.ts';

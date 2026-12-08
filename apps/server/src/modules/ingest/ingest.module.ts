@@ -15,6 +15,13 @@ import {
 } from './ingest.guard.ts';
 import { IngestRepo } from './ingest.repo.ts';
 import { IngestService } from './ingest.service.ts';
+import {
+  NoBrowserGuard,
+  SecretKeyGuard,
+  ServerIngestLimits,
+  ServerKeyRateLimitGuard,
+} from './server.guard.ts';
+import { ServerIngestService } from './server-ingest.service.ts';
 
 export const IngestModule = defineModule({
   name: 'IngestModule',
@@ -27,6 +34,11 @@ export const IngestModule = defineModule({
     ProjectKeyGuard,
     IngestOriginGuard,
     IngestKeyRateLimitGuard,
+    ServerIngestService,
+    ServerIngestLimits,
+    NoBrowserGuard,
+    SecretKeyGuard,
+    ServerKeyRateLimitGuard,
   ],
   controllers: [IngestController],
   // The replay endpoint is guarded exactly like /v1/e.

@@ -10,6 +10,7 @@ WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/shared/package.json packages/shared/
 COPY packages/sdk/package.json packages/sdk/
+COPY packages/node/package.json packages/node/
 COPY packages/integration/package.json packages/integration/
 COPY apps/server/package.json apps/server/
 COPY apps/dashboard/package.json apps/dashboard/

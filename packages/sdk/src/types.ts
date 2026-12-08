@@ -13,6 +13,11 @@ export interface InitOptions {
   errors?: boolean;
   /** Also report `console.error` calls as errors. Default false. */
   captureConsole?: boolean;
+  /**
+   * Console output sent as logs, shown in the session timeline. Default `['error', 'warn']`; add `'info'`,
+   * `'log'` or `'debug'` to send more, `false` for none. Emails, long numbers and keys are removed on the server.
+   */
+  console?: false | ('error' | 'warn' | 'info' | 'log' | 'debug')[];
   /** Capture clicks, rage and dead clicks, scrolling and mouse movement per page. Default true. */
   behavior?: boolean;
   /** Record fetch and XHR calls (method, path, status, duration; never headers or bodies). Default true. */
@@ -54,7 +59,8 @@ export interface WireEvent {
     | 'identify'
     | 'error'
     | 'request'
-    | 'interaction_summary';
+    | 'interaction_summary'
+    | 'log';
   ts: number;
   url: string;
   route?: string;

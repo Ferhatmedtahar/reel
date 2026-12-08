@@ -120,7 +120,10 @@ export type TimelineKind =
   | 'request'
   | 'rage_click'
   | 'dead_click'
-  | 'custom';
+  | 'custom'
+  | 'log'
+  | 'server_request'
+  | 'server_error';
 
 export interface TimelineItem {
   id: string;

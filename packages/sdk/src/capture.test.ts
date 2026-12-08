@@ -156,6 +156,70 @@ describe('error capture', () => {
   });
 });
 
+describe('console capture', () => {
+  it('sends console.error and console.warn as logs by default, and still prints them', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    boot();
+    console.error('Payment failed', 402);
+    console.warn({ retry: true });
+    console.info('not sent');
+    await flushAll();
+    expect(events('log').map((e) => e.props)).toEqual([
+      { level: 'error', message: 'Payment failed 402' },
+      { level: 'warn', message: '{"retry":true}' },
+    ]);
+    expect(err).toHaveBeenCalledWith('Payment failed', 402);
+    expect(info).toHaveBeenCalledWith('not sent');
+    err.mockRestore();
+    warn.mockRestore();
+    info.mockRestore();
+  });
+
+  it('sends more levels when asked, maps log to info, and cuts long messages', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    boot({ console: ['log'] });
+    console.log('x'.repeat(5000));
+    await flushAll();
+    const [e] = events('log');
+    expect(e!.props.level).toBe('info');
+    expect((e!.props.message as string).length).toBe(1024);
+    log.mockRestore();
+  });
+
+  it('console: false leaves the console alone, and stop() restores it', () => {
+    const before = console.warn;
+    const c = boot({ console: false });
+    expect(console.warn).toBe(before);
+    c.stop();
+    clients.pop();
+    const d = boot();
+    expect(console.warn).not.toBe(before);
+    d.stop();
+    clients.pop();
+    expect(console.warn).toBe(before);
+  });
+
+  it('stops after 60 logs a minute', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    boot();
+    for (let i = 0; i < 100; i++) console.warn(`w${i}`);
+    await flushAll();
+    expect(events('log')).toHaveLength(60);
+    warn.mockRestore();
+  });
+
+  it('does not feed on its own debug output', async () => {
+    const debug = vi.spyOn(console, 'debug').mockImplementation(() => {});
+    boot({ console: ['debug'], debug: true });
+    console.debug('app says hi');
+    await flushAll();
+    expect(events('log').map((e) => e.props.message)).toEqual(['app says hi']);
+    debug.mockRestore();
+  });
+});
+
 describe('network capture', () => {
   it('records method, path without query values, status and duration, and returns the response untouched', async () => {
     boot();

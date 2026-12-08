@@ -1,6 +1,13 @@
 import { SUMMARY_MAX_PROPS_BYTES } from '@app/shared/grid';
 import { sanitizeUrl } from '@app/shared/route';
-import { watchErrors, watchNetwork, type ErrorInfo, type RequestInfo } from './capture.ts';
+import {
+  SDK_LOG_TAG,
+  watchConsole,
+  watchErrors,
+  watchNetwork,
+  type ErrorInfo,
+  type RequestInfo,
+} from './capture.ts';
 import { watchNavigation } from './history.ts';
 import { uuid } from './ids.ts';
 import { Interactions } from './interactions.ts';
@@ -30,6 +37,8 @@ const MAX_TEXT = 1000;
 const MAX_STACK = 4000;
 /** A render loop that throws must not bury the server: at most this many errors a minute. */
 const ERRORS_PER_MINUTE = 20;
+/** Console output is chattier than errors; a loop logging every frame must not flood the queue. */
+const LOGS_PER_MINUTE = 60;
 /** A request that failed this recently is the likely cause of an error (brief section 12). */
 const FAILED_REQUEST_LINK_MS = 2000;
 
@@ -62,6 +71,7 @@ export class Client {
   private leaveSent = false;
   private firstEventSent = false;
   private errorBudget = { windowStart: 0, used: 0 };
+  private logBudget = { windowStart: 0, used: 0 };
   private lastFailedRequest: { id: string; at: number } | null = null;
   private readonly cleanups: (() => void)[] = [];
   private interactions: Interactions | null = null;
@@ -109,6 +119,12 @@ export class Client {
     );
     if (this.opts.errors ?? true) {
       this.cleanups.push(watchErrors((e) => this.onError(e), this.opts.captureConsole ?? false));
+    }
+    const consoleMethods = this.opts.console ?? ['error', 'warn'];
+    if (consoleMethods && consoleMethods.length > 0) {
+      this.cleanups.push(
+        watchConsole(consoleMethods, (level, message) => this.onConsole(level, message)),
+      );
     }
     if (this.opts.behavior ?? true) {
       this.interactions = new Interactions({
@@ -255,6 +271,15 @@ export class Client {
     return next;
   }
 
+  private onConsole(level: string, message: string): void {
+    if (!this.active) return;
+    const now = Date.now();
+    if (now - this.logBudget.windowStart > 60_000) this.logBudget = { windowStart: now, used: 0 };
+    if (this.logBudget.used >= LOGS_PER_MINUTE) return;
+    this.logBudget.used += 1;
+    this.add('log', { level, message });
+  }
+
   private onError(e: ErrorInfo): void {
     if (this.active) this.recordError(e);
   }
@@ -367,6 +392,6 @@ export class Client {
   }
 
   private log(...args: unknown[]): void {
-    if (this.opts.debug) console.debug('[app]', ...args);
+    if (this.opts.debug) console.debug(SDK_LOG_TAG, ...args);
   }
 }

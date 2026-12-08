@@ -29,6 +29,9 @@ export const ProjectsController = defineController(
       route.patch('/:id', ({ params, body }) => projects.update(params.id, body), {
         schemas: { params: idParamSchema, body: updateProjectBodySchema },
       }),
+      route.post('/:id/secret-key', ({ params }) => projects.rotateSecretKey(params.id), {
+        schemas: { params: idParamSchema },
+      }),
       route.delete('/:id', ({ params }) => projects.remove(params.id), {
         schemas: { params: idParamSchema },
       }),

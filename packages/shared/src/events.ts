@@ -11,6 +11,7 @@ export const EVENT_TYPES = [
   'identify',
   'custom',
   'interaction_summary',
+  'log',
 ] as const;
 export type EventType = (typeof EVENT_TYPES)[number];
 

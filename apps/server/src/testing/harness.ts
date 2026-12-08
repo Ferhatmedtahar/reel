@@ -137,6 +137,32 @@ export function ingest(h: Harness, publicKey: string, spec: IngestSpec): Promise
   );
 }
 
+/** Sends a real backend batch through `POST /v1/server`, the same way `@app/node` does. */
+export function ingestServer(
+  h: Harness,
+  secretKey: string,
+  events: Record<string, unknown>[],
+  headers: Record<string, string> = {},
+): Promise<Response> {
+  const n = () => String(++ingestCounter).padStart(8, '0');
+  return Promise.resolve(
+    h.app.request('/v1/server', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${secretKey}`,
+        ...headers,
+      },
+      body: JSON.stringify({
+        batch_id: `sbatch-${n()}`,
+        sent_at: Date.now(),
+        sdk: { name: '@app/node', version: '0' },
+        events: events.map((e) => ({ id: `sevt-${n()}`, ts: Date.now(), ...e })),
+      }),
+    }),
+  );
+}
+
 /** A logged-in harness. */
 export async function loggedIn(): Promise<Harness> {
   const h = makeHarness();

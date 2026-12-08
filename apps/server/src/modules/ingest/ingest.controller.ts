@@ -1,6 +1,6 @@
 import { PROJECT_KEY_HEADER } from '@app/shared';
 import { defineController } from '../../core/index.ts';
-import { readEventBatch } from './ingest.body.ts';
+import { readEventBatch, readServerBatch } from './ingest.body.ts';
 import {
   currentProject,
   IngestIpRateLimitGuard,
@@ -9,6 +9,8 @@ import {
   ProjectKeyGuard,
 } from './ingest.guard.ts';
 import { IngestService } from './ingest.service.ts';
+import { NoBrowserGuard, SecretKeyGuard, ServerKeyRateLimitGuard } from './server.guard.ts';
+import { ServerIngestService } from './server-ingest.service.ts';
 
 /**
  * Public endpoints used by the SDK. No cookie auth: the project key is the credential, and it is not
@@ -16,6 +18,7 @@ import { IngestService } from './ingest.service.ts';
  */
 export const IngestController = defineController('/v1', {}, ({ inject, route }) => {
   const ingest = inject(IngestService);
+  const serverIngest = inject(ServerIngestService);
   return [
     // A preflight carries no project key, so it cannot know the allow-list. The real request enforces it.
     route.options('/e', ({ http }) => {
@@ -45,6 +48,17 @@ export const IngestController = defineController('/v1', {}, ({ inject, route }) 
           IngestKeyRateLimitGuard,
         ],
       },
+    ),
+    // Backends (`@app/node`). Secret key, no CORS: a browser calling this is refused by NoBrowserGuard.
+    route.post(
+      '/server',
+      async ({ http }) => {
+        const project = currentProject(http);
+        const batch = await readServerBatch(http.req.raw);
+        serverIngest.record(project, batch);
+        return http.body(null, 202);
+      },
+      { guards: [NoBrowserGuard, SecretKeyGuard, ServerKeyRateLimitGuard] },
     ),
   ];
 });

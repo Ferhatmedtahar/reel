@@ -53,6 +53,9 @@ const MARKER_STYLE: Record<Marker['kind'], string> = {
   dead_click: 'h-2 w-0.5 bg-muted',
   pageview: 'h-2.5 w-0.5 bg-ink opacity-50',
   custom: 'h-2 w-0.5 bg-muted',
+  log: 'h-2 w-0.5 bg-muted',
+  server_request: 'h-3 w-0.5 bg-accent opacity-60',
+  server_error: 'h-4 w-1 bg-accent',
   mark: 'h-4 w-1.5 bg-ink rounded-sm',
 };
 

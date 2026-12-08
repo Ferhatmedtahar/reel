@@ -29,6 +29,13 @@
       "when": 1796733188257,
       "tag": "0003_chilly_miss_america",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796745218955,
+      "tag": "0004_faithful_wong",
+      "breakpoints": true
     }
   ]
 }
