@@ -5,6 +5,7 @@ import { AlertsService } from '../alerts/alerts.service.ts';
 import { ErrorsService, type ErrorEventInput } from '../errors/errors.service.ts';
 import { logAttrs, logLevel, logMessage } from './log-text.ts';
 import { IngestRepo, type LogRow, type ServerRequestRow } from './ingest.repo.ts';
+import { IngestSignals } from './ingest.signals.ts';
 
 /** Same rule as browser ingest: a month-old event is not live data. */
 const MAX_EVENT_AGE_MS = 31 * 24 * 3600_000;
@@ -18,6 +19,7 @@ export const ServerIngestService = defineProvider('ServerIngestService', (inject
   const errors = inject(ErrorsService);
   const alerts = inject(AlertsService);
   const logger = inject(LoggerProvider);
+  const signals = inject(IngestSignals);
   return {
     /** Returns how many request and log rows were new (errors are counted by their issues). */
     record(project: Project, batch: ServerBatch, now = Date.now()): { stored: number } {
@@ -73,15 +75,16 @@ export const ServerIngestService = defineProvider('ServerIngestService', (inject
         }
       }
 
-      const stored = repo.writeServer(project.id, reqs, logRows);
-      // Like browser ingest: a failure in issue filing or alerting must not fail the batch.
+      const fresh = repo.writeServer(project.id, reqs, logRows);
+      // Like browser ingest: a failure in issue filing, alerting or telemetry must not fail the batch.
       try {
+        signals.serverBatch(project.id, fresh);
         errors.record(project, failures);
         if (reqs.length > 0) alerts.evaluateFailingRequests(project);
       } catch (err) {
         logger.error({ err }, 'could not process a server batch');
       }
-      return { stored };
+      return { stored: fresh.requests.length + fresh.logs.length };
     },
   };
 });

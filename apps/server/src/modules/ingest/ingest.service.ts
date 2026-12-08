@@ -11,6 +11,7 @@ import { defineProvider } from '../../core/index.ts';
 import { AlertsService } from '../alerts/alerts.service.ts';
 import { ErrorsService } from '../errors/errors.service.ts';
 import { IngestRepo, type StoredEvent } from './ingest.repo.ts';
+import { IngestSignals } from './ingest.signals.ts';
 import { isBot, parseUserAgent } from './user-agent.ts';
 
 const MAX_PROPS_BYTES = 8 * 1024;
@@ -52,9 +53,14 @@ export const IngestService = defineProvider('IngestService', (inject) => {
   const errors = inject(ErrorsService);
   const alerts = inject(AlertsService);
   const logger = inject(LoggerProvider);
+  const signals = inject(IngestSignals);
   return {
     record(project: Project, batch: EventBatch, meta: IngestMeta = {}): IngestResult {
-      if (!config.INGEST_ALLOW_BOTS && isBot(meta.userAgent)) return { accepted: false, stored: 0 };
+      const sessionId = `${project.id}:${batch.session_id}`;
+      if (!config.INGEST_ALLOW_BOTS && isBot(meta.userAgent)) {
+        signals.browserBatch(project.id, sessionId, 'bot');
+        return { accepted: false, stored: 0 };
+      }
 
       const now = meta.now ?? Date.now();
       // Clock skew: shift every timestamp by how far the client clock is from ours (brief section 6).
@@ -74,7 +80,10 @@ export const IngestService = defineProvider('IngestService', (inject) => {
         })
         .filter((e) => e.ts >= now - MAX_EVENT_AGE_MS)
         .sort((a, b) => a.ts - b.ts);
-      if (stored.length === 0) return { accepted: true, stored: 0 };
+      if (stored.length === 0) {
+        signals.browserBatch(project.id, sessionId, 'empty');
+        return { accepted: true, stored: 0 };
+      }
 
       let userId = batch.user_id;
       let traits: Record<string, unknown> = {};
@@ -84,7 +93,6 @@ export const IngestService = defineProvider('IngestService', (inject) => {
         traits = { ...traits, ...limitedTraits(e.props.traits) };
       }
 
-      const sessionId = `${project.id}:${batch.session_id}`;
       const result = repo.write({
         projectId: project.id,
         anonId: batch.anon_id,
@@ -98,6 +106,14 @@ export const IngestService = defineProvider('IngestService', (inject) => {
 
       // Downstream work only sees events that were really new, and a failure there must not fail ingest.
       try {
+        signals.browserBatch(
+          project.id,
+          sessionId,
+          'stored',
+          result.inserted,
+          result.newSession,
+          userId,
+        );
         const failures = result.inserted.filter((e) => e.type === 'error');
         errors.record(
           project,
@@ -107,6 +123,7 @@ export const IngestService = defineProvider('IngestService', (inject) => {
             route: e.route,
             sessionId,
             visitorId: result.visitorId,
+            userId,
             props: e.props,
           })),
         );

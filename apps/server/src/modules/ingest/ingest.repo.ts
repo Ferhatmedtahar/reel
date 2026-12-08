@@ -57,6 +57,8 @@ export interface WriteResult {
   visitorId: string;
   /** Only the events that were really new. A retried batch returns an empty list. */
   inserted: StoredEvent[];
+  /** This batch opened the session. */
+  newSession: boolean;
 }
 
 const str = (v: unknown, max: number): string | null =>
@@ -210,22 +212,24 @@ export const IngestRepo = defineProvider('IngestRepo', (inject) => {
         }
 
         const entry = input.events.find((e) => e.type === 'pageview') ?? first;
-        tx.insert(sessions)
-          .values({
-            id: input.sessionId,
-            projectId: input.projectId,
-            visitorId: visitor.id,
-            startedAt: first.ts,
-            endedAt: last.ts,
-            entryRoute: entry.route,
-            device: input.ua.device,
-            browser: input.ua.browser,
-            os: input.ua.os,
-            viewportW: input.viewport?.w,
-            viewportH: input.viewport?.h,
-          })
-          .onConflictDoNothing()
-          .run();
+        const newSession =
+          tx
+            .insert(sessions)
+            .values({
+              id: input.sessionId,
+              projectId: input.projectId,
+              visitorId: visitor.id,
+              startedAt: first.ts,
+              endedAt: last.ts,
+              entryRoute: entry.route,
+              device: input.ua.device,
+              browser: input.ua.browser,
+              os: input.ua.os,
+              viewportW: input.viewport?.w,
+              viewportH: input.viewport?.h,
+            })
+            .onConflictDoNothing()
+            .run().changes > 0;
 
         const added = { pageviews: 0, clicks: 0, errors: 0, rage: 0, dead: 0, total: 0 };
         const fresh: StoredEvent[] = [];
@@ -284,31 +288,37 @@ export const IngestRepo = defineProvider('IngestRepo', (inject) => {
             .run();
         }
         if (added.total > 0) refreshFlags(tx, input.sessionId);
-        return { visitorId: visitor.id, inserted: fresh };
+        return { visitorId: visitor.id, inserted: fresh, newSession };
       });
     },
     /**
      * One transaction for a backend batch. Rows are keyed by event id, so a retried batch inserts nothing.
-     * Returns how many rows were new.
+     * Returns only the rows that were new.
      */
-    writeServer(projectId: string, reqs: ServerRequestRow[], logRows: LogRow[]): number {
+    writeServer(
+      projectId: string,
+      reqs: ServerRequestRow[],
+      logRows: LogRow[],
+    ): { requests: ServerRequestRow[]; logs: LogRow[] } {
       return db.transaction((tx) => {
-        let inserted = 0;
+        const fresh = { requests: [] as ServerRequestRow[], logs: [] as LogRow[] };
         for (const r of reqs) {
-          inserted += tx
+          const n = tx
             .insert(requests)
             .values({ ...r, projectId, sessionId: null, source: 'server' })
             .onConflictDoNothing()
             .run().changes;
+          if (n) fresh.requests.push(r);
         }
         for (const l of logRows) {
-          inserted += tx
+          const n = tx
             .insert(logs)
             .values({ ...l, projectId })
             .onConflictDoNothing()
             .run().changes;
+          if (n) fresh.logs.push(l);
         }
-        return inserted;
+        return fresh;
       });
     },
   };

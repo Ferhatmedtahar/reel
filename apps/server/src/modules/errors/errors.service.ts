@@ -8,6 +8,8 @@ import type {
   Project,
   UpdateIssueBody,
 } from '@app/shared';
+import { MetricsProvider } from '../../common/metrics.ts';
+import { OtlpExporter } from '../../common/otlp.ts';
 import { defineProvider, NotFoundException } from '../../core/index.ts';
 import { AlertsService } from '../alerts/alerts.service.ts';
 import { ProjectsService } from '../projects/projects.service.ts';
@@ -38,6 +40,8 @@ export interface ErrorEventInput {
   visitorId: string | null;
   props: Record<string, unknown>;
   traceId?: string | null;
+  /** The app's own user id, when the visitor was identified. Exported only with OTLP_INCLUDE_USER_ID. */
+  userId?: string | null;
   /** Default `browser`. Backend errors group separately, so the same message in both is two issues. */
   source?: 'browser' | 'server';
 }
@@ -46,6 +50,8 @@ export const ErrorsService = defineProvider('ErrorsService', (inject) => {
   const repo = inject(ErrorsRepo);
   const alerts = inject(AlertsService);
   const projects = inject(ProjectsService);
+  const metrics = inject(MetricsProvider);
+  const otlp = inject(OtlpExporter);
 
   const get = (id: string): IssueRow => {
     const row = repo.findById(id);
@@ -78,6 +84,24 @@ export const ErrorsService = defineProvider('ErrorsService', (inject) => {
         });
         if (!result) continue;
         const issue = toIssue(result.issue);
+        metrics.errors.inc({ project: project.id, source });
+        otlp.log({
+          ts: e.ts,
+          severity: 'error',
+          body: issue.title,
+          traceId: e.traceId,
+          attrs: {
+            'app.kind': 'error',
+            'app.project_id': project.id,
+            'app.source': source,
+            'app.issue_id': issue.id,
+            'app.session_id': e.sessionId,
+            'enduser.id': otlp.includeUserId ? (e.userId ?? null) : null,
+            'exception.type': name,
+            'exception.message': message,
+            'http.route': e.route,
+          },
+        });
         const subject = {
           project: { id: project.id, name: project.name },
           issue,

@@ -12,6 +12,7 @@ import type {
 } from '@app/shared';
 import { RateLimiter } from '../../common/rate-limiter.ts';
 import { newId } from '../../common/ids.ts';
+import { MetricsProvider } from '../../common/metrics.ts';
 import { LoggerProvider } from '../../common/logger.ts';
 import { Config } from '../../config/config.ts';
 import { defineProvider, NotFoundException } from '../../core/index.ts';
@@ -53,6 +54,7 @@ export const AlertsService = defineProvider('AlertsService', (inject) => {
   const projects = inject(ProjectsService);
   const config = inject(Config);
   const logger = inject(LoggerProvider);
+  const metrics = inject(MetricsProvider);
 
   /** A global brake: an outage that throws thousands of new issues must not flood the channels. */
   const globalLimit = new RateLimiter(20, 10 * MINUTE);
@@ -100,6 +102,7 @@ export const AlertsService = defineProvider('AlertsService', (inject) => {
       try {
         await sender.send(channel, payload);
         repo.finishDelivery(deliveryId, 'sent', attempt, null);
+        metrics.alerts.inc({ channel, result: 'sent' });
         return;
       } catch (e) {
         detail = e instanceof Error ? e.message.slice(0, 200) : 'send failed';
@@ -107,6 +110,7 @@ export const AlertsService = defineProvider('AlertsService', (inject) => {
       }
     }
     repo.finishDelivery(deliveryId, 'failed', delays.length, detail);
+    metrics.alerts.inc({ channel, result: 'failed' });
     logger.warn({ channel, detail }, 'alert delivery failed after retries');
   }
 

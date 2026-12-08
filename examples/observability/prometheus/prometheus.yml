@@ -1,0 +1,12 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: replay
+    metrics_path: /metrics
+    authorization:
+      type: Bearer
+      # Same value as METRICS_TOKEN in docker-compose.yml.
+      credentials_file: /etc/prometheus/metrics-token
+    static_configs:
+      - targets: ['replay:3000']

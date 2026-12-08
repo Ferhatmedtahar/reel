@@ -1,3 +1,4 @@
+import { CommonModule } from '../../common/common.module.ts';
 import { defineModule } from '../../core/index.ts';
 import { DatabaseModule } from '../../database/database.module.ts';
 import { AlertsModule } from '../alerts/alerts.module.ts';
@@ -9,7 +10,7 @@ import { ErrorsService } from './errors.service.ts';
 
 export const ErrorsModule = defineModule({
   name: 'ErrorsModule',
-  imports: [DatabaseModule, AuthModule, ProjectsModule, AlertsModule],
+  imports: [CommonModule, DatabaseModule, AuthModule, ProjectsModule, AlertsModule],
   providers: [ErrorsRepo, ErrorsService],
   controllers: [ErrorsController],
   exports: [ErrorsService],

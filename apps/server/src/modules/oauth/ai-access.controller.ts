@@ -9,6 +9,7 @@ import {
 } from '@app/shared';
 import { BadRequestException, defineController } from '../../core/index.ts';
 import { AuthGuard, CsrfGuard, currentAdmin } from '../auth/auth.guard.ts';
+import { McpEnabledGuard } from './oauth.guard.ts';
 import { OAuthError } from './oauth-rules.ts';
 import { OAuthService } from './oauth.service.ts';
 
@@ -24,7 +25,7 @@ const asBadRequest = <T>(run: () => T): T => {
 /** Dashboard API for AI access: the consent screen, personal tokens, connected clients and the audit log. */
 export const AiAccessController = defineController(
   '/api',
-  { guards: [AuthGuard, CsrfGuard] },
+  { guards: [McpEnabledGuard, AuthGuard, CsrfGuard] },
   ({ inject, route }) => {
     const oauth = inject(OAuthService);
     return [

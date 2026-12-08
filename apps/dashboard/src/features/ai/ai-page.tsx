@@ -1,60 +1,15 @@
 import type { AuditEntry, Project } from '@app/shared';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { formatDateTime, formatRelative, isoUtc } from '../../shared/format.ts';
 import { Button } from '../../shared/ui/button.tsx';
+import { CopyBlock } from '../../shared/ui/copy-block.tsx';
 import { DataList } from '../../shared/ui/data-list.tsx';
+import { Section } from '../../shared/ui/section.tsx';
 import { StateView } from '../../shared/ui/state-view.tsx';
+import { useIntegrations } from '../integrations/api.ts';
 import { useProjects } from '../projects/api.ts';
 import { useAudit, useClients, useDisconnectClient, useRevokeToken, useTokens } from './api.ts';
 import { TokenDialog } from './token-dialog.tsx';
-
-function Section({
-  title,
-  description,
-  action,
-  children,
-}: {
-  title: string;
-  description: string;
-  action?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-raised p-5">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold">{title}</h2>
-          <p className="mt-1 text-sm text-muted">{description}</p>
-        </div>
-        {action}
-      </header>
-      {children}
-    </section>
-  );
-}
-
-function CopyBlock({ label, text }: { label: string; text: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-xs font-medium text-muted">{label}</span>
-      <div className="flex items-start gap-2">
-        <code className="min-w-0 flex-1 overflow-x-auto whitespace-pre rounded-lg bg-surface px-3 py-2 font-mono text-xs">
-          {text}
-        </code>
-        <Button
-          className="h-8 text-xs"
-          onClick={() => {
-            void navigator.clipboard.writeText(text).then(() => setCopied(true));
-            setTimeout(() => setCopied(false), 1500);
-          }}
-        >
-          {copied ? 'Copied' : 'Copy'}
-        </Button>
-      </div>
-    </div>
-  );
-}
 
 function ListSkeleton() {
   return (
@@ -202,6 +157,16 @@ export function AiPage() {
   const list = projects.data?.pages.flatMap((p) => p.items) ?? [];
   const audit = useAudit();
   const url = `${window.location.origin}/mcp`;
+  const integrations = useIntegrations();
+
+  if (integrations.data && !integrations.data.mcp.enabled) {
+    return (
+      <StateView
+        title="AI access is turned off"
+        description="This server runs with MCP_ENABLED=false, so /mcp and its sign-in are closed. Remove it from the environment and restart to turn it on."
+      />
+    );
+  }
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 overflow-auto px-4 pb-6 pt-6">

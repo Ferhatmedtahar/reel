@@ -11,6 +11,7 @@ import { HealthModule } from './modules/health/health.module.ts';
 import { IngestModule } from './modules/ingest/ingest.module.ts';
 import { MarksModule } from './modules/marks/marks.module.ts';
 import { McpModule } from './modules/mcp/mcp.module.ts';
+import { ObservabilityModule } from './modules/observability/observability.module.ts';
 import { OAuthModule } from './modules/oauth/oauth.module.ts';
 import { ReplayModule } from './modules/replay/replay.module.ts';
 import { PinsModule } from './modules/pins/pins.module.ts';
@@ -43,5 +44,6 @@ export const AppModule = defineModule({
     HeatmapsModule,
     OAuthModule,
     McpModule,
+    ObservabilityModule,
   ],
 });

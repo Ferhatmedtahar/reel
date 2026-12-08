@@ -6,6 +6,7 @@ export * from './events.ts';
 export * from './health.ts';
 export * from './heatmaps.ts';
 export * from './ids.ts';
+export * from './integrations.ts';
 export * from './issues.ts';
 export * from './marks.ts';
 export * from './pagination.ts';

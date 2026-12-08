@@ -6,7 +6,7 @@ import { AuthModule } from '../auth/auth.module.ts';
 import { ProjectsModule } from '../projects/projects.module.ts';
 import { AiAccessController } from './ai-access.controller.ts';
 import { OAuthController } from './oauth.controller.ts';
-import { OAuthLimits, OAuthRateLimitGuard } from './oauth.guard.ts';
+import { McpEnabledGuard, OAuthLimits, OAuthRateLimitGuard } from './oauth.guard.ts';
 import { OAuthRepo } from './oauth.repo.ts';
 import { OAuthService } from './oauth.service.ts';
 
@@ -14,7 +14,7 @@ import { OAuthService } from './oauth.service.ts';
 export const OAuthModule = defineModule({
   name: 'OAuthModule',
   imports: [ConfigModule, CommonModule, DatabaseModule, AuthModule, ProjectsModule],
-  providers: [OAuthRepo, OAuthService, OAuthLimits, OAuthRateLimitGuard],
+  providers: [OAuthRepo, OAuthService, OAuthLimits, OAuthRateLimitGuard, McpEnabledGuard],
   controllers: [OAuthController, AiAccessController],
-  exports: [OAuthService],
+  exports: [OAuthService, McpEnabledGuard],
 });

@@ -37,6 +37,34 @@ const envSchema = z.object({
   RETENTION_DAYS_EVENTS: z.coerce.number().int().min(1).default(90),
   RETENTION_DAYS_REPLAY: z.coerce.number().int().min(1).default(30),
   REPLAY_MAX_BYTES_PER_SESSION: z.coerce.number().int().min(1).default(10_485_760),
+  /** Bearer token Prometheus sends to scrape `/metrics`. Unset: `/metrics` answers 404. */
+  METRICS_TOKEN: optional(z.string().min(16, 'must be at least 16 characters')),
+  /**
+   * OTLP/HTTP push (logs and metrics) to any OpenTelemetry collector, Grafana Alloy, Grafana Cloud, Datadog...
+   * Standard OpenTelemetry variable names. Unset endpoint: nothing is sent anywhere.
+   */
+  OTEL_EXPORTER_OTLP_ENDPOINT: optional(
+    z.url({ error: 'must be a full URL like http://alloy:4318' }),
+  ),
+  /** `key=value,key2=value2`, e.g. `Authorization=Basic abc`. Values may be URL-encoded. */
+  OTEL_EXPORTER_OTLP_HEADERS: optional(z.string().max(4096)),
+  OTEL_SERVICE_NAME: z.string().min(1).max(100).default('replay'),
+  /** Which signals to push. */
+  OTLP_SIGNALS: z
+    .string()
+    .default('logs,metrics')
+    .transform((v) => v.split(',').map((s) => s.trim()))
+    .pipe(z.array(z.enum(['logs', 'metrics']))),
+  /** Put your own user id on exported log records. Off: exported data names sessions, not people. */
+  OTLP_INCLUDE_USER_ID: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  /** Turns the MCP endpoint and its OAuth server off entirely. */
+  MCP_ENABLED: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((v) => v === 'true'),
 });
 
 export type AppConfig = z.infer<typeof envSchema>;

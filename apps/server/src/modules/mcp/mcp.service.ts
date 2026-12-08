@@ -1,5 +1,6 @@
 import type { AuditResult } from '@app/shared';
 import { createMcpHandler } from '@modelcontextprotocol/server';
+import { MetricsProvider } from '../../common/metrics.ts';
 import { LoggerProvider } from '../../common/logger.ts';
 import { AppException, defineProvider, type Inject } from '../../core/index.ts';
 import { AnalyticsService } from '../analytics/analytics.service.ts';
@@ -63,6 +64,7 @@ export const McpService = defineProvider('McpService', (inject) => {
   const reads = makeReads(inject);
   const oauth = inject(OAuthService);
   const logger = inject(LoggerProvider);
+  const metrics = inject(MetricsProvider);
   /** The verified caller of each in-flight request, keyed by its token (counted: a client may overlap calls). */
   const callers = new Map<string, { who: Principal; n: number }>();
 
@@ -87,6 +89,7 @@ export const McpService = defineProvider('McpService', (inject) => {
     result: AuditResult,
     started: number,
   ) => {
+    metrics.mcpCalls.inc({ tool: def.name, result });
     try {
       oauth.record({
         ts: started,

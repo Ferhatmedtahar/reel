@@ -15,6 +15,7 @@ import {
 } from './ingest.guard.ts';
 import { IngestRepo } from './ingest.repo.ts';
 import { IngestService } from './ingest.service.ts';
+import { IngestSignals } from './ingest.signals.ts';
 import {
   NoBrowserGuard,
   SecretKeyGuard,
@@ -29,6 +30,7 @@ export const IngestModule = defineModule({
   providers: [
     IngestRepo,
     IngestService,
+    IngestSignals,
     IngestLimits,
     IngestIpRateLimitGuard,
     ProjectKeyGuard,

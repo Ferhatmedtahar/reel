@@ -92,6 +92,13 @@ export const router = createBrowserRouter([
             }),
           },
           {
+            path: 'integrations',
+            lazy: async () => ({
+              Component: (await import('../features/integrations/integrations-page.tsx'))
+                .IntegrationsPage,
+            }),
+          },
+          {
             path: '*',
             element: (
               <StateView title="Page not found" description="That address does not exist." />

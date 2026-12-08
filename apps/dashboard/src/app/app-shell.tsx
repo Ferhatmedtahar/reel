@@ -15,6 +15,7 @@ const NAV = [
   { to: '/errors', label: 'Errors' },
   { to: '/projects', label: 'Projects' },
   { to: '/ai', label: 'AI access' },
+  { to: '/integrations', label: 'Integrations' },
 ];
 
 export function AppShell() {
