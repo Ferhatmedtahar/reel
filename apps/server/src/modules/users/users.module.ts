@@ -11,4 +11,5 @@ export const UsersModule = defineModule({
   imports: [DatabaseModule, AuthModule, ProjectsModule],
   providers: [UsersRepo, UsersService],
   controllers: [UsersController],
+  exports: [UsersService],
 });

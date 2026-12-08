@@ -13,6 +13,10 @@ export default defineConfig({
       '/sdk.js': 'http://localhost:3000',
       '/sdk-replay.js': 'http://localhost:3000',
       '/v1': 'http://localhost:3000',
+      // MCP and its OAuth endpoints. `/authorize` (the consent screen) stays with the dashboard.
+      '/mcp': 'http://localhost:3000',
+      '/oauth': 'http://localhost:3000',
+      '/.well-known': 'http://localhost:3000',
     },
   },
   build: { outDir: 'dist', sourcemap: false },

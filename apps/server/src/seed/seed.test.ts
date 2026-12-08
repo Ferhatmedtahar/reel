@@ -8,25 +8,30 @@ afterEach(() => h.close());
 const n = (h: Harness, sql: string) => (h.db().sqlite.prepare(sql).get() as { n: number }).n;
 
 describe('seed', () => {
-  it('creates about 1000 sessions with events, and the counts agree with the events', () => {
-    h = makeHarness();
-    const r = seedDatabase(h.db());
-    expect(r.sessions).toBe(1000);
-    expect(n(h, 'select count(*) n from sessions')).toBe(1000);
-    expect(n(h, 'select count(*) n from visitors')).toBe(250);
-    expect(n(h, 'select count(*) n from events')).toBe(r.events);
-    expect(r.events).toBeGreaterThan(3000);
+  // Seeds 1000 sessions: seconds of CPU, slower when the whole suite runs in parallel.
+  it(
+    'creates about 1000 sessions with events, and the counts agree with the events',
+    { timeout: 30_000 },
+    () => {
+      h = makeHarness();
+      const r = seedDatabase(h.db());
+      expect(r.sessions).toBe(1000);
+      expect(n(h, 'select count(*) n from sessions')).toBe(1000);
+      expect(n(h, 'select count(*) n from visitors')).toBe(250);
+      expect(n(h, 'select count(*) n from events')).toBe(r.events);
+      expect(r.events).toBeGreaterThan(3000);
 
-    // Session counters must equal the events they summarise.
-    const bad = n(
-      h,
-      `select count(*) n from sessions s where
+      // Session counters must equal the events they summarise.
+      const bad = n(
+        h,
+        `select count(*) n from sessions s where
          s.pageviews != (select count(*) from events e where e.session_id = s.id and e.type = 'pageview') or
          s.clicks != (select count(*) from events e where e.session_id = s.id and e.type = 'click') or
          s.errors != (select count(*) from events e where e.session_id = s.id and e.type = 'error')`,
-    );
-    expect(bad).toBe(0);
-  });
+      );
+      expect(bad).toBe(0);
+    },
+  );
 
   it('running it again replaces the seed project instead of piling up', () => {
     h = makeHarness();

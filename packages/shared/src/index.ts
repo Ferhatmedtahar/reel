@@ -1,3 +1,4 @@
+export * from './ai-access.ts';
 export * from './analytics.ts';
 export * from './auth.ts';
 export * from './errors.ts';

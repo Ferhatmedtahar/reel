@@ -13,6 +13,7 @@
   "dependencies": {
     "@app/shared": "workspace:*",
     "@hono/node-server": "^1.19.0",
+    "@modelcontextprotocol/server": "2.5.0",
     "better-sqlite3": "^13.2.0",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.9.0",

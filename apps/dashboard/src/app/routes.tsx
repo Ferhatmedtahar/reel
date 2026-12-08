@@ -15,6 +15,13 @@ export const router = createBrowserRouter([
     ),
     children: [
       {
+        // The OAuth consent screen: full page, no navigation, so the decision stands alone.
+        path: 'authorize',
+        lazy: async () => ({
+          Component: (await import('../features/ai/consent-page.tsx')).ConsentPage,
+        }),
+      },
+      {
         element: <AppShell />,
         children: [
           { index: true, element: <Navigate to="/overview" replace /> },
@@ -76,6 +83,12 @@ export const router = createBrowserRouter([
             path: 'errors/:id',
             lazy: async () => ({
               Component: (await import('../features/errors/issue-page.tsx')).IssuePage,
+            }),
+          },
+          {
+            path: 'ai',
+            lazy: async () => ({
+              Component: (await import('../features/ai/ai-page.tsx')).AiPage,
             }),
           },
           {

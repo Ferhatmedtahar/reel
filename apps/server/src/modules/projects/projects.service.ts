@@ -67,6 +67,9 @@ export const ProjectsService = defineProvider('ProjectsService', (inject) => {
       repo.setSecretKeyHash(id, hashSecretKey(secretKey));
       return { secretKey };
     },
+    all(): Project[] {
+      return repo.all().map(toDto);
+    },
     list(query: PageQuery): Page<Project> {
       const page = repo.page(query.cursor, query.limit);
       return { items: page.items.map(toDto), nextCursor: page.nextCursor };

@@ -11,4 +11,5 @@ export const HeatmapsModule = defineModule({
   imports: [DatabaseModule, AuthModule, ProjectsModule],
   providers: [HeatmapsRepo, HeatmapsService],
   controllers: [HeatmapsController],
+  exports: [HeatmapsService],
 });

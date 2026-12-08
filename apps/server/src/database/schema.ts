@@ -415,3 +415,89 @@ export const heatmapCells = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.projectId, t.route, t.viewport, t.kind, t.day, t.x, t.y] })],
 );
+
+/** OAuth 2.1 clients that registered themselves (RFC 7591) to use the MCP endpoint. Public clients only. */
+export const oauthClients = sqliteTable('oauth_clients', {
+  /** The `client_id`. Random, not secret. */
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  redirectUris: text('redirect_uris', { mode: 'json' }).$type<string[]>().notNull(),
+  createdAt: integer('created_at').notNull(),
+  lastUsedAt: integer('last_used_at'),
+});
+
+/** Authorization codes: hashed, single use, 10 minutes. */
+export const oauthCodes = sqliteTable(
+  'oauth_codes',
+  {
+    codeHash: text('code_hash').primaryKey(),
+    clientId: text('client_id')
+      .notNull()
+      .references(() => oauthClients.id, { onDelete: 'cascade' }),
+    adminId: text('admin_id')
+      .notNull()
+      .references(() => adminUsers.id, { onDelete: 'cascade' }),
+    redirectUri: text('redirect_uri').notNull(),
+    codeChallenge: text('code_challenge').notNull(),
+    projectIds: text('project_ids', { mode: 'json' }).$type<string[]>().notNull(),
+    scope: text('scope').notNull(),
+    expiresAt: integer('expires_at').notNull(),
+    usedAt: integer('used_at'),
+  },
+  (t) => [index('oauth_codes_expires_idx').on(t.expiresAt)],
+);
+
+/**
+ * Every credential that can call `/mcp`: OAuth access and refresh tokens and personal access tokens.
+ * Stored as HMAC hashes only. Refresh tokens of one login share a family, so reuse can revoke all of them.
+ */
+export const apiTokens = sqliteTable(
+  'api_tokens',
+  {
+    id: text('id').primaryKey(),
+    tokenHash: text('token_hash').notNull().unique(),
+    kind: text('kind', { enum: ['access', 'refresh', 'pat'] }).notNull(),
+    /** Personal tokens have a name; OAuth tokens show their client's name. */
+    name: text('name'),
+    familyId: text('family_id'),
+    clientId: text('client_id').references(() => oauthClients.id, { onDelete: 'cascade' }),
+    adminId: text('admin_id')
+      .notNull()
+      .references(() => adminUsers.id, { onDelete: 'cascade' }),
+    projectIds: text('project_ids', { mode: 'json' }).$type<string[]>().notNull(),
+    scope: text('scope').notNull(),
+    createdAt: integer('created_at').notNull(),
+    expiresAt: integer('expires_at').notNull(),
+    revokedAt: integer('revoked_at'),
+    /** Set when a refresh token was exchanged; using it again means it leaked. */
+    usedAt: integer('used_at'),
+    lastUsedAt: integer('last_used_at'),
+  },
+  (t) => [
+    index('api_tokens_family_idx').on(t.familyId),
+    index('api_tokens_admin_idx').on(t.adminId, t.kind),
+    index('api_tokens_client_idx').on(t.clientId),
+  ],
+);
+
+/** One row per MCP tool call: who, which tool, which project, how it went. Never the token itself. */
+export const mcpAudit = sqliteTable(
+  'mcp_audit',
+  {
+    id: text('id').primaryKey(),
+    ts: integer('ts').notNull(),
+    tokenId: text('token_id'),
+    adminId: text('admin_id'),
+    /** The OAuth client name or the personal token name, kept even after the token is deleted. */
+    actor: text('actor').notNull(),
+    tool: text('tool').notNull(),
+    projectId: text('project_id'),
+    args: text('args').notNull(),
+    result: text('result', { enum: ['ok', 'error', 'denied'] }).notNull(),
+    durationMs: integer('duration_ms').notNull(),
+  },
+  (t) => [
+    index('mcp_audit_ts_idx').on(t.ts, t.id),
+    index('mcp_audit_token_idx').on(t.tokenId, t.ts),
+  ],
+);

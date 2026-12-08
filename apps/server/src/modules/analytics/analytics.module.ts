@@ -11,4 +11,5 @@ export const AnalyticsModule = defineModule({
   imports: [DatabaseModule, AuthModule, ProjectsModule],
   providers: [AnalyticsRepo, AnalyticsService],
   controllers: [AnalyticsController],
+  exports: [AnalyticsService],
 });

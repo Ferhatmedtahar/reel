@@ -22,6 +22,10 @@ export const ProjectsRepo = defineProvider('ProjectsRepo', (inject) => {
     findById(id: string): ProjectRow | undefined {
       return db.select().from(projects).where(eq(projects.id, id)).get();
     },
+    /** Every project, oldest first. Projects are few; capped as a safety net. */
+    all(): ProjectRow[] {
+      return db.select().from(projects).orderBy(projects.createdAt).limit(1000).all();
+    },
     findByPublicKey(publicKey: string): ProjectRow | undefined {
       return db.select().from(projects).where(eq(projects.publicKey, publicKey)).get();
     },
