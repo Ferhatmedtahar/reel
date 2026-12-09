@@ -13,5 +13,5 @@ export const ReplayModule = defineModule({
   imports: [ConfigModule, DatabaseModule, AuthModule, IngestModule],
   providers: [ReplayStorage, ReplayRepo, ReplayService],
   controllers: [ReplayIngestController, ReplayReadController],
-  exports: [ReplayService],
+  exports: [ReplayService, ReplayStorage],
 });

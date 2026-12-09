@@ -25,6 +25,7 @@ import {
 import { ReplayPlayer, type PlayerHandle } from './replay-player.tsx';
 import { initialSeek, mergeChunks, seekTargetFor, toMarkers, type Marker } from './replay-model.ts';
 import { TimelinePanel } from './timeline-panel.tsx';
+import { useAnonymize } from '../privacy/api.ts';
 
 /** Loads every chunk of a recording and reports what state that is in. */
 function useRecording(sessionId: string, manifest: ReplayManifest | undefined): RecordingState {
@@ -170,6 +171,7 @@ function Behavior({ b }: { b: SessionBehavior }) {
 }
 
 export function SessionPage() {
+  const anonymize = useAnonymize();
   const { id = '' } = useParams();
   const [search] = useSearchParams();
   const session = useSession(id);
@@ -253,7 +255,7 @@ export function SessionPage() {
         {s ? (
           <>
             <h1 className="mt-2 truncate text-xl font-semibold tracking-tight">
-              {personName(s)} · {s.entryRoute ?? '/'}
+              {personName(s, anonymize)} · {s.entryRoute ?? '/'}
             </h1>
             <p className="mt-1 text-sm text-muted">
               <time title={isoUtc(s.startedAt)}>{formatDateTime(s.startedAt)}</time> ·{' '}

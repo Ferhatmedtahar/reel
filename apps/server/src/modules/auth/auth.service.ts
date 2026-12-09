@@ -18,6 +18,7 @@ export const AuthService = defineProvider('AuthService', (inject) => {
     createHmac('sha256', config.SESSION_SECRET).update(token).digest('hex');
 
   // Boot: the one admin always matches ADMIN_PASSWORD. Changing the env invalidates old sessions.
+  let passwordChangedAtBoot = false;
   let admin = repo.findAdminByEmail(config.ADMIN_EMAIL);
   if (!admin) {
     admin = {
@@ -30,6 +31,7 @@ export const AuthService = defineProvider('AuthService', (inject) => {
     admin = { ...admin, passwordHash: hashPasswordSync(config.ADMIN_PASSWORD) };
     repo.updatePasswordHash(admin.id, admin.passwordHash);
     repo.deleteSessionsOfAdmin(admin.id);
+    passwordChangedAtBoot = true;
   }
   repo.deleteExpired(Date.now());
   const adminRow = admin;
@@ -73,6 +75,8 @@ export const AuthService = defineProvider('AuthService', (inject) => {
       repo.deleteSessionByHash(hashToken(token));
     },
 
+    /** True when this boot found a different ADMIN_PASSWORD than the stored one. Read once by PrivacyService. */
+    passwordChangedAtBoot,
     isSecureCookie: config.PUBLIC_URL.startsWith('https://'),
     trustProxy: config.TRUST_PROXY,
   };

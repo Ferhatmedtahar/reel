@@ -45,6 +45,15 @@ describe('personName', () => {
     expect(personName({ userId: 'u-1', anonId: 'abcdef123' })).toBe('u-1');
     expect(personName({ userId: null, anonId: 'abcdef123' })).toBe('Visitor abcdef');
   });
+
+  it('hides the id when anonymized, stably and without the raw value', () => {
+    const a = personName({ userId: 'jane@example.com', anonId: 'x' }, true);
+    expect(a).toMatch(/^Person [0-9a-f]{6}$/);
+    expect(a).not.toContain('jane');
+    expect(personName({ userId: 'jane@example.com', anonId: 'x' }, true)).toBe(a);
+    expect(personName({ userId: null, anonId: 'abcdef123' }, true)).toMatch(/^Person [0-9a-f]{6}$/);
+    expect(personName({ userId: 'u-2', anonId: 'x' }, true)).not.toBe(a);
+  });
 });
 
 describe('formatPercent', () => {

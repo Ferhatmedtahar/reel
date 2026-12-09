@@ -6,15 +6,17 @@ import { useScope } from '../../shared/state/scope.ts';
 import { DataList } from '../../shared/ui/data-list.tsx';
 import { AnalyticsPage } from '../scope/analytics-page.tsx';
 import { useUsers } from './api.ts';
+import { useAnonymize } from '../privacy/api.ts';
 
 const COLUMNS =
   'grid items-center gap-4 px-4 grid-cols-[1fr_4.5rem_6.5rem] md:grid-cols-[1fr_5rem_5rem_5rem_8rem]';
 
 function UserRow({ u }: { u: UserSummary }) {
+  const anonymize = useAnonymize();
   return (
     <Link to={`/users/${encodeURIComponent(u.id)}`} className={`${COLUMNS} h-full hover:bg-sunken`}>
       <span className="min-w-0">
-        <span className="block truncate text-sm font-medium">{personName(u)}</span>
+        <span className="block truncate text-sm font-medium">{personName(u, anonymize)}</span>
         <span className="block truncate text-xs text-muted">
           {u.userId ? 'Identified' : 'Anonymous'}
         </span>

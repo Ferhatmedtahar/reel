@@ -17,6 +17,7 @@ import { DataList } from '../../shared/ui/data-list.tsx';
 import { AnalyticsPage } from '../scope/analytics-page.tsx';
 import { SESSION_FLAGS } from '@app/shared';
 import { useSessions, type FlagFilter, type SessionFilter } from './api.ts';
+import { useAnonymize } from '../privacy/api.ts';
 
 const FILTERS: { id: SessionFilter; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -28,6 +29,7 @@ const COLUMNS =
   'grid items-center gap-4 px-4 grid-cols-[1fr_4rem] md:grid-cols-[11rem_1fr_6rem_4rem_6rem]';
 
 function SessionRow({ s }: { s: SessionListItem }) {
+  const anonymize = useAnonymize();
   return (
     <Link
       to={`/sessions/${encodeURIComponent(s.id)}`}
@@ -37,7 +39,7 @@ function SessionRow({ s }: { s: SessionListItem }) {
         {formatDateTime(s.startedAt)}
       </time>
       <span className="hidden min-w-0 md:block">
-        <span className="block truncate text-sm font-medium">{personName(s)}</span>
+        <span className="block truncate text-sm font-medium">{personName(s, anonymize)}</span>
         <span className="block truncate text-xs text-muted">
           {s.entryRoute ?? '-'} · {[s.browser, s.device].filter(Boolean).join(' · ')}
         </span>

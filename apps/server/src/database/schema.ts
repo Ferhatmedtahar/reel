@@ -501,3 +501,21 @@ export const mcpAudit = sqliteTable(
     index('mcp_audit_token_idx').on(t.tokenId, t.ts),
   ],
 );
+
+/**
+ * Privacy actions: erasing a person, retention runs, AI tokens revoked by a password change. Holds counts and a
+ * hash of the erased id, never the id or any data. Kept for the life of the install (it is small).
+ */
+export const privacyAudit = sqliteTable(
+  'privacy_audit',
+  {
+    id: text('id').primaryKey(),
+    ts: integer('ts').notNull(),
+    kind: text('kind', { enum: ['erase', 'retention', 'ai_tokens_revoked'] }).notNull(),
+    actor: text('actor').notNull(),
+    projectId: text('project_id'),
+    subject: text('subject'),
+    counts: text('counts', { mode: 'json' }).$type<Record<string, number>>().notNull(),
+  },
+  (t) => [index('privacy_audit_ts_idx').on(t.ts, t.id)],
+);

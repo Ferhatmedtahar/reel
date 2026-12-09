@@ -12,5 +12,5 @@ export const AuthModule = defineModule({
   providers: [AuthRepo, AuthService, AuthGuard, CsrfGuard, LoginLimiter, LoginRateLimitGuard],
   controllers: [AuthController],
   // Other modules protect their routes with these two guards.
-  exports: [AuthGuard, CsrfGuard],
+  exports: [AuthService, AuthGuard, CsrfGuard],
 });

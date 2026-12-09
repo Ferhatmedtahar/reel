@@ -43,8 +43,25 @@ export function bucketLabel(key: string): string {
     : hourFormat.format(new Date(y, m - 1, d, Number(hour)));
 }
 
-/** A person's display name. Anonymous visitors get a short, stable label. */
-export function personName(p: { userId: string | null; anonId: string }): string {
+/** FNV-1a, 32 bit: a short, stable, non-reversible label for "hide people" mode. Not a security control. */
+function shortHash(value: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < value.length; i++) {
+    h ^= value.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16).padStart(8, '0').slice(0, 6);
+}
+
+/**
+ * A person's display name. Anonymous visitors get a short, stable label. With `anonymize` on (the "Hide
+ * people" preference), the real id is replaced by a hash so screenshots and shared screens show no identity.
+ */
+export function personName(
+  p: { userId: string | null; anonId: string },
+  anonymize = false,
+): string {
+  if (anonymize) return `Person ${shortHash(p.userId ?? p.anonId)}`;
   return p.userId ?? `Visitor ${p.anonId.slice(0, 6)}`;
 }
 

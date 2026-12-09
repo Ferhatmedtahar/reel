@@ -1,4 +1,5 @@
-import type { SessionSummary } from '@app/shared';
+import type { EraseResult, SessionSummary } from '@app/shared';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import {
   formatDateTime,
@@ -11,7 +12,10 @@ import { Button } from '../../shared/ui/button.tsx';
 import { DataList } from '../../shared/ui/data-list.tsx';
 import { Stat, StatSkeleton } from '../../shared/ui/stat.tsx';
 import { StateView } from '../../shared/ui/state-view.tsx';
+import { useScope } from '../../shared/state/scope.ts';
 import { useUser, useUserSessions } from './api.ts';
+import { ErasePerson } from '../privacy/erase-person.tsx';
+import { useAnonymize } from '../privacy/api.ts';
 
 const COLUMNS =
   'grid items-center gap-4 px-4 grid-cols-[1fr_5rem] md:grid-cols-[11rem_1fr_6rem_5rem_5rem]';
@@ -47,9 +51,30 @@ function SessionRow({ s }: { s: SessionSummary }) {
 }
 
 export function UserPage() {
+  const anonymize = useAnonymize();
+  const { projectId } = useScope();
+  const [erased, setErased] = useState<EraseResult | null>(null);
   const { id = '' } = useParams();
   const user = useUser(id);
   const sessions = useUserSessions(id);
+
+  // Checked before the error state: once the person is erased, the refetch of their page is a 404.
+  if (erased) {
+    return (
+      <StateView
+        title="Data deleted"
+        description={`${formatNumber(erased.visitors)} visitor(s), ${formatNumber(erased.sessions)} session(s), ${formatNumber(erased.events)} event(s), ${formatNumber(erased.requests)} request(s), ${formatNumber(erased.errorOccurrences)} error(s) and ${formatNumber(erased.replayFiles)} recording file(s) were removed.`}
+        action={
+          <Link
+            to="/users"
+            className="inline-flex h-9 items-center rounded-lg bg-raised px-3.5 text-sm font-semibold hover:bg-sunken"
+          >
+            Back to users
+          </Link>
+        }
+      />
+    );
+  }
 
   if (user.isError) {
     const notFound = (user.error as { status?: number }).status === 404;
@@ -85,11 +110,23 @@ export function UserPage() {
         </Link>
         {u ? (
           <>
-            <h1 className="mt-2 truncate text-xl font-semibold tracking-tight">{personName(u)}</h1>
+            <h1 className="mt-2 truncate text-xl font-semibold tracking-tight">
+              {personName(u, anonymize)}
+            </h1>
             <p className="mt-1 text-sm text-muted">
               First seen <time title={isoUtc(u.firstSeen)}>{formatDateTime(u.firstSeen)}</time> ·
               last seen <time title={isoUtc(u.lastSeen)}>{formatDateTime(u.lastSeen)}</time>
             </p>
+            {projectId ? (
+              <div className="mt-3">
+                <ErasePerson
+                  person={u}
+                  projectId={projectId}
+                  anonymize={anonymize}
+                  onErased={setErased}
+                />
+              </div>
+            ) : null}
           </>
         ) : (
           <div

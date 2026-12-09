@@ -64,12 +64,14 @@ export const OAuthService = defineProvider('OAuthService', (inject) => {
     createHmac('sha256', config.SESSION_SECRET).update(token).digest('hex');
   const secret = (prefix: string) => `${prefix}${randomBytes(32).toString('base64url')}`;
 
-  // Housekeeping on boot: codes live minutes, dead tokens are kept 30 days for the UI, then dropped.
-  const now0 = Date.now();
-  repo.deleteExpiredCodes(now0);
-  repo.deleteDeadTokens(now0 - 30 * DAY);
-  repo.deleteStaleClients(now0 - DAY);
-  repo.deleteAuditBefore(now0 - AUDIT_KEEP_MS);
+  /** Codes live minutes, dead tokens are kept 30 days for the UI, then dropped. Run on boot and daily. */
+  const housekeeping = (now: number): void => {
+    repo.deleteExpiredCodes(now);
+    repo.deleteDeadTokens(now - 30 * DAY);
+    repo.deleteStaleClients(now - DAY);
+    repo.deleteAuditBefore(now - AUDIT_KEEP_MS);
+  };
+  housekeeping(Date.now());
 
   const checkProjects = (ids: string[]): string[] => {
     const known = new Set(projects.all().map((p) => p.id));
@@ -442,5 +444,6 @@ export const OAuthService = defineProvider('OAuthService', (inject) => {
     pruneAudit(now = Date.now()): void {
       repo.deleteAuditBefore(now - AUDIT_KEEP_MS);
     },
+    housekeeping,
   };
 });

@@ -12,6 +12,7 @@ export * from './marks.ts';
 export * from './pagination.ts';
 export * from './pins.ts';
 export * from './preferences.ts';
+export * from './privacy.ts';
 export * from './projects.ts';
 export * from './replay.ts';
 export * from './route.ts';
