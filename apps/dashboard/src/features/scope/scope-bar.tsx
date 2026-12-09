@@ -18,7 +18,7 @@ export function ScopeBar() {
           aria-label="Project"
           value={current?.id ?? ''}
           onChange={(e) => setProjectId(e.target.value)}
-          className="h-9 max-w-48 rounded-lg bg-raised px-3 text-sm text-ink"
+          className="h-9 max-w-48 rounded-lg border-2 border-line bg-raised px-3 text-sm text-ink"
         >
           {list.map((p) => (
             <option key={p.id} value={p.id}>
@@ -36,13 +36,13 @@ export function ScopeBar() {
           setRange(next);
           save.mutate({ key: 'default_range', value: next });
         }}
-        className="flex gap-1 rounded-lg bg-raised p-1"
+        className="flex gap-1 rounded-lg border-2 border-line bg-raised p-1"
       >
         {RANGES.map((r) => (
           <Toggle
             key={r}
             value={r}
-            className="h-7 rounded-md px-2.5 text-xs font-medium text-muted hover:text-ink data-[pressed]:bg-surface data-[pressed]:text-ink"
+            className="h-7 rounded-md px-2.5 text-xs font-medium text-muted hover:text-ink data-[pressed]:bg-accent data-[pressed]:text-on-accent"
           >
             {r}
           </Toggle>

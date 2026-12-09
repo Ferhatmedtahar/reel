@@ -28,18 +28,18 @@ export function LoginPage() {
     <main className="flex min-h-dvh items-center justify-center bg-surface px-4">
       <form
         onSubmit={submit}
-        className="flex w-full max-w-sm flex-col gap-6 rounded-2xl bg-raised p-8"
+        className="flex w-full max-w-sm flex-col gap-6 rounded-2xl border-2 border-line bg-raised p-8 shadow-neo"
       >
         <Logo />
         <Field.Root invalid={message !== null} className="flex flex-col gap-2">
-          <Field.Label className="text-sm font-medium">Admin password</Field.Label>
+          <Field.Label className="text-sm font-semibold">Admin password</Field.Label>
           <Field.Control
             type="password"
             autoComplete="current-password"
             autoFocus
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="h-10 rounded-lg bg-surface px-3 text-sm text-ink placeholder:text-muted"
+            className="h-10 rounded-lg border-2 border-line bg-surface px-3 text-sm text-ink placeholder:text-muted"
           />
           {message ? (
             <p role="alert" className="text-sm text-accent-ink">

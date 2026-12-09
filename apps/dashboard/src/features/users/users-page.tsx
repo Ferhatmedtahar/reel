@@ -1,3 +1,4 @@
+import { IconUsers } from '@tabler/icons-react';
 import type { UserSummary } from '@app/shared';
 import { Link } from 'react-router';
 import { formatNumber, formatRelative, isoUtc, personName } from '../../shared/format.ts';
@@ -11,7 +12,7 @@ const COLUMNS =
 
 function UserRow({ u }: { u: UserSummary }) {
   return (
-    <Link to={`/users/${encodeURIComponent(u.id)}`} className={`${COLUMNS} h-full hover:bg-raised`}>
+    <Link to={`/users/${encodeURIComponent(u.id)}`} className={`${COLUMNS} h-full hover:bg-sunken`}>
       <span className="min-w-0">
         <span className="block truncate text-sm font-medium">{personName(u)}</span>
         <span className="block truncate text-xs text-muted">
@@ -69,7 +70,7 @@ function Body({ projectId }: { projectId: string }) {
 
 export function UsersPage() {
   return (
-    <AnalyticsPage title="Users" description="People who visited, newest first.">
+    <AnalyticsPage icon={IconUsers} title="Users" description="People who visited, newest first.">
       {(project) => <Body projectId={project.id} />}
     </AnalyticsPage>
   );

@@ -1,3 +1,5 @@
+import { IconPlugConnected, IconRobot } from '@tabler/icons-react';
+import { PageHeader } from '../../shared/ui/page-header.tsx';
 import type { AuditEntry, Project } from '@app/shared';
 import type { ReactNode } from 'react';
 import { formatDateTime, formatRelative, isoUtc } from '../../shared/format.ts';
@@ -170,15 +172,14 @@ export function AiPage() {
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 overflow-auto px-4 pb-6 pt-6">
-      <header>
-        <h1 className="text-xl font-semibold tracking-tight">AI access</h1>
-        <p className="mt-1 text-sm text-muted">
-          Let AI agents read sessions, errors, logs and traces through MCP. Read-only, signed in,
-          and every call is logged below.
-        </p>
-      </header>
+      <PageHeader
+        icon={IconRobot}
+        title="AI access"
+        description="Let AI agents read sessions, errors, logs and traces through MCP. Read-only, signed in, and every call is logged below."
+      />
 
       <Section
+        icon={IconPlugConnected}
         title="Connect"
         description="Add this server to your AI tool. It opens a browser window to sign in here and pick projects."
       >
@@ -195,7 +196,7 @@ export function AiPage() {
         <Tokens projects={list} />
       </div>
 
-      <section className="flex min-h-96 flex-col rounded-2xl bg-raised">
+      <section className="flex min-h-96 flex-col rounded-2xl border-2 border-line bg-raised shadow-neo">
         <header className="px-5 pb-3 pt-5">
           <h2 className="text-base font-semibold">Activity</h2>
           <p className="mt-1 text-sm text-muted">Every tool call, newest first. Kept 90 days.</p>

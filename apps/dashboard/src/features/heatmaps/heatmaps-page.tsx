@@ -1,3 +1,4 @@
+import { IconFlame } from '@tabler/icons-react';
 import { HEATMAP_KINDS, VIEWPORT_CLASSES, type HeatmapKind, type ViewportClass } from '@app/shared';
 import { Toggle } from '@base-ui/react/toggle';
 import { ToggleGroup } from '@base-ui/react/toggle-group';
@@ -43,13 +44,13 @@ function Segmented<T extends string>({
         const next = v[0] as T | undefined;
         if (next) onChange(next);
       }}
-      className="flex w-fit gap-1 rounded-lg bg-raised p-1"
+      className="flex w-fit gap-1 rounded-lg border-2 border-line bg-raised p-1"
     >
       {options.map((o) => (
         <Toggle
           key={o}
           value={o}
-          className="h-7 rounded-md px-2.5 text-xs font-medium text-muted hover:text-ink data-[pressed]:bg-surface data-[pressed]:text-ink"
+          className="h-7 rounded-md px-2.5 text-xs font-medium text-muted hover:text-ink data-[pressed]:bg-accent data-[pressed]:text-on-accent"
         >
           {names[o]}
         </Toggle>
@@ -115,7 +116,7 @@ function Body({ projectId }: { projectId: string }) {
           <select
             value={route}
             onChange={(e) => setRoute(e.target.value)}
-            className="h-9 max-w-64 rounded-lg bg-raised px-2 text-sm text-ink"
+            className="h-9 max-w-64 rounded-lg border-2 border-line bg-raised px-2 text-sm text-ink"
           >
             {options.map((r) => (
               <option key={r} value={r}>
@@ -183,6 +184,7 @@ function Body({ projectId }: { projectId: string }) {
 export function HeatmapsPage() {
   return (
     <AnalyticsPage
+      icon={IconFlame}
       title="Heatmaps"
       description="Where people click, move and how far they scroll, per page and screen size."
     >

@@ -35,7 +35,7 @@ export function NewProjectDialog() {
       <Dialog.Trigger render={<Button variant="primary" />}>New project</Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 bg-black/40" />
-        <Dialog.Popup className="fixed left-1/2 top-1/2 w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-raised p-6 text-ink">
+        <Dialog.Popup className="fixed left-1/2 top-1/2 w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-2xl border-2 border-line bg-raised shadow-neo p-6 text-ink">
           {created ? (
             <div className="flex flex-col gap-5">
               <div>

@@ -53,7 +53,7 @@ export function TokenDialog({ projects }: { projects: Project[] }) {
       <Dialog.Trigger render={<Button />}>New token</Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 bg-black/40" />
-        <Dialog.Popup className="fixed left-1/2 top-1/2 flex max-h-[90dvh] w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-5 overflow-auto rounded-2xl bg-raised p-6 text-ink">
+        <Dialog.Popup className="fixed left-1/2 top-1/2 flex max-h-[90dvh] w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-5 overflow-auto rounded-2xl border-2 border-line bg-raised shadow-neo p-6 text-ink">
           {created ? (
             <>
               <div>

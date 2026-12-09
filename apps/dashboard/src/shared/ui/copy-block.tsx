@@ -1,3 +1,4 @@
+import { IconCheck, IconCopy } from '@tabler/icons-react';
 import { useState } from 'react';
 import { Button } from './button.tsx';
 
@@ -8,7 +9,7 @@ export function CopyBlock({ label, text }: { label: string; text: string }) {
     <div className="flex flex-col gap-1.5">
       <span className="text-xs font-medium text-muted">{label}</span>
       <div className="flex items-start gap-2">
-        <code className="min-w-0 flex-1 overflow-x-auto whitespace-pre rounded-lg bg-surface px-3 py-2 font-mono text-xs">
+        <code className="min-w-0 flex-1 overflow-x-auto whitespace-pre rounded-lg border-2 border-line bg-surface px-3 py-2 font-mono text-xs">
           {text}
         </code>
         <Button
@@ -18,6 +19,7 @@ export function CopyBlock({ label, text }: { label: string; text: string }) {
             setTimeout(() => setCopied(false), 1500);
           }}
         >
+          {copied ? <IconCheck size={14} stroke={2.5} /> : <IconCopy size={14} stroke={2} />}
           {copied ? 'Copied' : 'Copy'}
         </Button>
       </div>

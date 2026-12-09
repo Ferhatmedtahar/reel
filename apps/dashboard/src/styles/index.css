@@ -2,21 +2,33 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@font-face {
+  font-family: 'Switzer';
+  src: url('/fonts/switzer/Switzer-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 /*
- * 60 / 30 / 10
- *   60%  surfaces: page + raised. They differ by tint only. No borders, no shadows anywhere.
- *   30%  ink: text and secondary text.
- *   10%  accent: what needs a look (primary action, errors, rage clicks).
+ * Soft neobrutalism. One hue (orange); everything else is warm paper and ink.
+ *   page      cream paper            --surface
+ *   cards     white, inked border    --raised
+ *   insets    sunken cream           --sunken
+ * Cards and controls carry a 2px ink border and a hard offset shadow; radius stays round.
  */
 :root {
-  --surface: #fafaf8;
-  --raised: #f1f1ed;
-  --sunken: #e8e8e2;
+  --surface: #fbf8f1;
+  --raised: #ffffff;
+  --sunken: #f1ecdf;
   --ink: #1f2430;
-  --muted: #6b7280;
+  --muted: #6b6a66;
   --accent: #f2641a;
   --on-accent: #1f2430;
-  --accent-ink: #c2410c; /* accent used as small text: AA on --surface */
+  --accent-ink: #c2410c; /* accent used as small text: AA on --raised */
+  --accent-soft: #fde6d6;
+  --line: #1f2430;
+  --shadow-color: #1f2430;
 }
 
 .dark {
@@ -28,6 +40,9 @@
   --accent: #ff7a33;
   --on-accent: #14161b;
   --accent-ink: #ff9a63;
+  --accent-soft: #3a2518;
+  --line: #4a505d;
+  --shadow-color: #000000;
 }
 
 @theme inline {
@@ -39,8 +54,13 @@
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
   --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-line: var(--line);
+  --shadow-neo: 3px 3px 0 0 var(--shadow-color);
+  --shadow-neo-sm: 2px 2px 0 0 var(--shadow-color);
   --font-sans:
-    'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    'Switzer', 'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    sans-serif;
   --font-mono: ui-monospace, 'JetBrains Mono', SFMono-Regular, Menlo, monospace;
 }
 

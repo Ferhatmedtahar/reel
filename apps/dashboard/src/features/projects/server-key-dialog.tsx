@@ -44,7 +44,7 @@ export function ServerKeyDialog({ project }: { project: Project }) {
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 bg-black/40" />
-        <Dialog.Popup className="fixed left-1/2 top-1/2 flex w-[min(32rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-5 rounded-2xl bg-raised p-6 text-ink">
+        <Dialog.Popup className="fixed left-1/2 top-1/2 flex w-[min(32rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-5 rounded-2xl border-2 border-line bg-raised shadow-neo p-6 text-ink">
           <div>
             <Dialog.Title className="text-lg font-semibold">
               Backend for {project.name}

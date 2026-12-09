@@ -76,7 +76,10 @@ export function TimelinePanel({
         title="Could not load the timeline"
         description={error}
         action={
-          <button className="rounded-lg bg-raised px-3 py-2 text-sm font-medium" onClick={onRetry}>
+          <button
+            className="rounded-lg border-2 border-line bg-raised px-3 py-2 text-sm font-semibold shadow-neo-sm"
+            onClick={onRetry}
+          >
             Try again
           </button>
         }
@@ -105,7 +108,9 @@ export function TimelinePanel({
               className="absolute left-0 top-0 w-full"
               style={{ height: v.size, transform: `translateY(${v.start}px)` }}
             >
-              <div className={`flex h-full items-center gap-2 px-3 ${active ? 'bg-raised' : ''}`}>
+              <div
+                className={`flex h-full items-center gap-2 px-3 ${active ? 'bg-accent-soft' : ''}`}
+              >
                 <button
                   type="button"
                   onClick={() => onSeek(m)}

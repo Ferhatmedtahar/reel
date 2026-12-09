@@ -12,14 +12,14 @@ const COLUMNS =
 
 function OccurrenceRow({ o }: { o: Occurrence }) {
   return (
-    <div className={`${COLUMNS} h-full hover:bg-raised`}>
+    <div className={`${COLUMNS} h-full hover:bg-sunken`}>
       <time className="text-sm" dateTime={isoUtc(o.ts)} title={isoUtc(o.ts)}>
         {formatDateTime(o.ts)}
       </time>
       <span className="hidden truncate text-sm text-muted md:block">{o.route ?? '-'}</span>
       <span className="hidden truncate text-sm md:block" title={o.message}>
         {o.source === 'server' ? (
-          <span className="mr-2 rounded bg-raised px-1.5 py-0.5 text-xs font-medium text-muted">
+          <span className="mr-2 rounded border-2 border-line bg-raised px-1.5 py-0.5 text-xs font-medium text-muted">
             Backend
           </span>
         ) : null}
@@ -75,7 +75,7 @@ export function IssuePage() {
           notFound ? (
             <Link
               to="/errors"
-              className="inline-flex h-9 items-center rounded-lg bg-raised px-3.5 text-sm font-medium"
+              className="inline-flex h-9 items-center rounded-lg border-2 border-line bg-raised px-3.5 text-sm font-semibold shadow-neo-sm"
             >
               Back to errors
             </Link>
@@ -100,7 +100,7 @@ export function IssuePage() {
           <>
             <h1 className="mt-2 break-words text-xl font-semibold tracking-tight">{i.title}</h1>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className="rounded-md bg-raised px-2 py-1 text-xs font-medium capitalize">
+              <span className="rounded-md border-2 border-line bg-raised px-2 py-1 text-xs font-medium capitalize">
                 {i.status}
               </span>
               {ACTIONS[i.status].map((a) => (
@@ -144,7 +144,7 @@ export function IssuePage() {
 
       {i ? (
         <div className="flex flex-col gap-3 px-4">
-          <div className="rounded-xl bg-raised p-4">
+          <div className="rounded-xl border-2 border-line bg-raised shadow-neo p-4">
             <h2 className="text-sm font-medium">Latest stack</h2>
             {i.latest?.stack ? (
               <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words font-mono text-xs">
@@ -160,7 +160,7 @@ export function IssuePage() {
               </p>
             ) : null}
           </div>
-          <div className="rounded-xl bg-raised p-4">
+          <div className="rounded-xl border-2 border-line bg-raised shadow-neo p-4">
             <h2 className="text-sm font-medium">Alerts sent</h2>
             {i.alerts.length === 0 ? (
               <p className="mt-2 text-sm text-muted">None for this issue.</p>

@@ -264,13 +264,13 @@ export function ReplayPlayer({ events, markers, startAt, onTime, ref, onAddMark 
               const next = Number(v[0]);
               if ((SPEEDS as readonly number[]).includes(next)) setSpeed(next as 1 | 2 | 4 | 8);
             }}
-            className="flex gap-1 rounded-lg bg-raised p-1"
+            className="flex gap-1 rounded-lg border-2 border-line bg-raised p-1"
           >
             {SPEEDS.map((s) => (
               <Toggle
                 key={s}
                 value={String(s)}
-                className="h-7 rounded-md px-2.5 text-xs font-medium text-muted hover:text-ink data-[pressed]:bg-surface data-[pressed]:text-ink"
+                className="h-7 rounded-md px-2.5 text-xs font-medium text-muted hover:text-ink data-[pressed]:bg-accent data-[pressed]:text-on-accent"
               >
                 {s}x
               </Toggle>

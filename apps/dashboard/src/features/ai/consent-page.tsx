@@ -9,7 +9,7 @@ import { useConsentInfo, useDecide } from './api.ts';
 function Frame({ children }: { children: React.ReactNode }) {
   return (
     <main className="flex min-h-dvh items-center justify-center bg-surface px-4 py-10">
-      <div className="flex w-full max-w-md flex-col gap-6 rounded-2xl bg-raised p-6">
+      <div className="flex w-full max-w-md flex-col gap-6 rounded-2xl border-2 border-line bg-raised shadow-neo p-6">
         <Logo />
         {children}
       </div>

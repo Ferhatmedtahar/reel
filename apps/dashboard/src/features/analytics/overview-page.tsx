@@ -1,3 +1,13 @@
+import {
+  IconAlertOctagon,
+  IconChartBar,
+  IconClock,
+  IconEye,
+  IconPlayerPlay,
+  IconServer,
+  IconUsers,
+  type Icon,
+} from '@tabler/icons-react';
 import type { Overview } from '@app/shared';
 import { Toggle } from '@base-ui/react/toggle';
 import { ToggleGroup } from '@base-ui/react/toggle-group';
@@ -20,16 +30,29 @@ const METRICS: { id: Metric; label: string }[] = [
 
 function Totals({ data }: { data: Overview | null }) {
   const t = data?.totals;
-  const cell = (label: string, value: number | undefined, extra?: { alert?: boolean }) =>
-    t ? <Stat label={label} value={formatNumber(value ?? 0)} {...extra} /> : <StatSkeleton />;
+  const cell = (
+    label: string,
+    icon: Icon,
+    value: number | undefined,
+    extra?: { alert?: boolean },
+  ) =>
+    t ? (
+      <Stat label={label} icon={icon} value={formatNumber(value ?? 0)} {...extra} />
+    ) : (
+      <StatSkeleton />
+    );
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-      {cell('Users', t?.users)}
-      {cell('Sessions', t?.sessions)}
-      {cell('Pageviews', t?.pageviews)}
-      {cell('Requests', t?.requests)}
-      {cell('Errors', t?.errors, { alert: (t?.errors ?? 0) > 0 })}
-      {t ? <Stat label="Avg session" value={formatDuration(t.avgSessionMs)} /> : <StatSkeleton />}
+      {cell('Users', IconUsers, t?.users)}
+      {cell('Sessions', IconPlayerPlay, t?.sessions)}
+      {cell('Pageviews', IconEye, t?.pageviews)}
+      {cell('Requests', IconServer, t?.requests)}
+      {cell('Errors', IconAlertOctagon, t?.errors, { alert: (t?.errors ?? 0) > 0 })}
+      {t ? (
+        <Stat label="Avg session" icon={IconClock} value={formatDuration(t.avgSessionMs)} />
+      ) : (
+        <StatSkeleton />
+      )}
     </div>
   );
 }
@@ -38,7 +61,7 @@ function Chart({ data, range }: { data: Overview; range: Range }) {
   const [metric, setMetric] = useState<Metric>('pageviews');
   const per = data.bucket === 'hour' ? 'hour' : 'day';
   return (
-    <div className="rounded-xl bg-raised p-4">
+    <div className="rounded-xl border-2 border-line bg-raised shadow-neo p-4">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="text-sm font-medium">
           {metric === 'pageviews' ? 'Pageviews' : 'Sessions'} per {per}
@@ -57,7 +80,7 @@ function Chart({ data, range }: { data: Overview; range: Range }) {
             <Toggle
               key={m.id}
               value={m.id}
-              className="h-7 rounded-md px-2.5 text-xs font-medium text-muted hover:text-ink data-[pressed]:bg-raised data-[pressed]:text-ink"
+              className="h-7 rounded-md px-2.5 text-xs font-medium text-muted hover:text-ink data-[pressed]:bg-accent data-[pressed]:text-on-accent"
             >
               {m.label}
             </Toggle>
@@ -76,6 +99,7 @@ export function OverviewPage() {
   const range = useScope((s) => s.range);
   return (
     <AnalyticsPage
+      icon={IconChartBar}
       title="Overview"
       description="Who visited, and what they did, for the selected range."
     >
@@ -130,7 +154,7 @@ function OverviewBody({
             className="h-56 animate-pulse rounded-xl bg-raised"
           />
         ) : empty ? (
-          <div className="rounded-xl bg-raised px-6 py-10">
+          <div className="rounded-xl border-2 border-line bg-raised shadow-neo px-6 py-10">
             <StateView
               title="No visits in this range yet"
               description="Add the script to your site. The first visit shows up here within seconds."

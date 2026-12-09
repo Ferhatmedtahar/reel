@@ -20,6 +20,22 @@ const CHECKOUT_MS = 60_000;
 export const MASK_SELECTOR = '[data-pt-mask], [autocomplete^="cc-"]';
 export const BLOCK_SELECTOR = '[data-pt-block]';
 
+/**
+ * Browser extensions (autofill, job tools, password managers, grammar checkers) inject their own panels into the
+ * page. They are not the site's UI, so they must not appear in replays or leak into recordings. Two rules:
+ *  - an undefined custom element at the top level of <html> or <body>. Extensions run in an isolated world with
+ *    their own custom element registry, so from the page they are never "defined". The site's own components are.
+ *  - an iframe that loads an extension page (`chrome-extension://`, `moz-extension://`, `safari-web-extension://`).
+ * Blocked nodes are recorded as an empty placeholder, so the page layout still replays the same.
+ */
+export const EXTENSION_SELECTOR = [
+  'html > :not(:defined)',
+  'body > :not(:defined)',
+  'iframe[src^="chrome-extension://"]',
+  'iframe[src^="moz-extension://"]',
+  'iframe[src^="safari-web-extension://"]',
+].join(', ');
+
 export interface ReplayDeps {
   endpoint: string;
   key: string;
@@ -225,7 +241,7 @@ export function startReplay(deps: ReplayDeps, recordFn: RecordFn = record): Repl
     maskAllInputs: true,
     maskInputOptions: { password: true },
     maskTextSelector: MASK_SELECTOR,
-    blockSelector: BLOCK_SELECTOR,
+    blockSelector: `${BLOCK_SELECTOR}, ${EXTENSION_SELECTOR}`,
     recordCrossOriginIframes: false,
     recordCanvas: false,
   });

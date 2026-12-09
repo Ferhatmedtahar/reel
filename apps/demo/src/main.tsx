@@ -3,15 +3,15 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { App } from './app.tsx';
-import { loadConfig } from './config.ts';
+import { loadConfig, sdkOptions } from './config.ts';
 
 // Start the SDK before React renders, the way a real site would.
-const config = loadConfig();
-if (config) {
+const loaded = loadConfig();
+if (loaded) {
   analytics.init({
-    key: config.key,
-    host: config.host,
-    debug: true,
+    key: loaded.config.key,
+    host: loaded.config.host,
+    ...sdkOptions(),
     // Turn /products/42 into /products/:id so every product counts as one route.
     routeResolver: (url) => new URL(url).pathname.replace(/\/\d+(?=\/|$)/g, '/:id'),
   });
@@ -20,7 +20,7 @@ if (config) {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
-      <App configured={config !== null} />
+      <App connection={loaded} />
     </BrowserRouter>
   </StrictMode>,
 );

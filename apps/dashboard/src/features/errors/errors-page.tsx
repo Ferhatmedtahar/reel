@@ -1,3 +1,4 @@
+import { IconAlertOctagon } from '@tabler/icons-react';
 import type { Issue } from '@app/shared';
 import { Toggle } from '@base-ui/react/toggle';
 import { ToggleGroup } from '@base-ui/react/toggle-group';
@@ -23,7 +24,7 @@ function IssueRow({ issue }: { issue: Issue }) {
   return (
     <Link
       to={`/errors/${encodeURIComponent(issue.id)}`}
-      className={`${COLUMNS} h-full hover:bg-raised`}
+      className={`${COLUMNS} h-full hover:bg-sunken`}
     >
       <span className="min-w-0">
         <span className="block truncate text-sm font-medium">{issue.title}</span>
@@ -63,13 +64,13 @@ function Body({ projectId }: { projectId: string }) {
             const next = v[0] as StatusFilter | undefined;
             if (next) setStatus(next);
           }}
-          className="flex gap-1 rounded-lg bg-raised p-1"
+          className="flex gap-1 rounded-lg border-2 border-line bg-raised p-1"
         >
           {FILTERS.map((f) => (
             <Toggle
               key={f.id}
               value={f.id}
-              className="h-7 rounded-md px-2.5 text-xs font-medium text-muted hover:text-ink data-[pressed]:bg-surface data-[pressed]:text-ink"
+              className="h-7 rounded-md px-2.5 text-xs font-medium text-muted hover:text-ink data-[pressed]:bg-accent data-[pressed]:text-on-accent"
             >
               {f.label}
             </Toggle>
@@ -107,7 +108,11 @@ function Body({ projectId }: { projectId: string }) {
 
 export function ErrorsPage() {
   return (
-    <AnalyticsPage title="Errors" description="Problems visitors ran into, grouped by cause.">
+    <AnalyticsPage
+      icon={IconAlertOctagon}
+      title="Errors"
+      description="Problems visitors ran into, grouped by cause."
+    >
       {(project) => <Body projectId={project.id} />}
     </AnalyticsPage>
   );

@@ -1,3 +1,5 @@
+import { IconPlugConnected } from '@tabler/icons-react';
+import { PageHeader } from '../../shared/ui/page-header.tsx';
 import type { IntegrationsStatus, OtlpStatus } from '@app/shared';
 import { Link } from 'react-router';
 import { formatNumber, formatRelative } from '../../shared/format.ts';
@@ -53,7 +55,10 @@ function Overview({ s }: { s: IntegrationsStatus }) {
   return (
     <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {tiles.map((t) => (
-        <li key={t.name} className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
+        <li
+          key={t.name}
+          className="flex flex-col gap-2 rounded-2xl border-2 border-line bg-raised shadow-neo p-4"
+        >
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-medium">{t.name}</span>
             <Badge tone={t.tone}>{t.label}</Badge>
@@ -188,13 +193,11 @@ export function IntegrationsPage() {
   const status = useIntegrations();
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 overflow-auto px-4 pb-6 pt-6">
-      <header>
-        <h1 className="text-xl font-semibold tracking-tight">Integrations</h1>
-        <p className="mt-1 text-sm text-muted">
-          Everything stays viewable here. These send the same data, and this app's own health, to
-          the tools you already use. Settings live in environment variables.
-        </p>
-      </header>
+      <PageHeader
+        icon={IconPlugConnected}
+        title="Integrations"
+        description="Everything stays viewable here. These send the same data, and this app's own health, to the tools you already use. Settings live in environment variables."
+      />
       {status.isPending ? (
         <div
           role="status"

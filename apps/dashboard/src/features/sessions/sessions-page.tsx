@@ -1,3 +1,4 @@
+import { IconPlayerPlay } from '@tabler/icons-react';
 import type { SessionListItem } from '@app/shared';
 import { Toggle } from '@base-ui/react/toggle';
 import { ToggleGroup } from '@base-ui/react/toggle-group';
@@ -30,7 +31,7 @@ function SessionRow({ s }: { s: SessionListItem }) {
   return (
     <Link
       to={`/sessions/${encodeURIComponent(s.id)}`}
-      className={`${COLUMNS} h-full hover:bg-raised`}
+      className={`${COLUMNS} h-full hover:bg-sunken`}
     >
       <time className="text-sm" dateTime={isoUtc(s.startedAt)} title={isoUtc(s.startedAt)}>
         {formatDateTime(s.startedAt)}
@@ -76,13 +77,13 @@ function Body({ projectId }: { projectId: string }) {
             const next = v[0] as SessionFilter | undefined;
             if (next) setFilter(next);
           }}
-          className="flex w-fit gap-1 rounded-lg bg-raised p-1"
+          className="flex w-fit gap-1 rounded-lg border-2 border-line bg-raised p-1"
         >
           {FILTERS.map((f) => (
             <Toggle
               key={f.id}
               value={f.id}
-              className="h-7 rounded-md px-2.5 text-xs font-medium text-muted hover:text-ink data-[pressed]:bg-surface data-[pressed]:text-ink"
+              className="h-7 rounded-md px-2.5 text-xs font-medium text-muted hover:text-ink data-[pressed]:bg-accent data-[pressed]:text-on-accent"
             >
               {f.label}
             </Toggle>
@@ -93,7 +94,7 @@ function Body({ projectId }: { projectId: string }) {
           <select
             value={flag}
             onChange={(e) => setFlag(e.target.value as FlagFilter)}
-            className="h-9 rounded-lg bg-raised px-2 text-sm text-ink"
+            className="h-9 rounded-lg border-2 border-line bg-raised px-2 text-sm text-ink"
           >
             <option value="">Any</option>
             {SESSION_FLAGS.map((f) => (
@@ -133,7 +134,11 @@ function Body({ projectId }: { projectId: string }) {
 
 export function SessionsPage() {
   return (
-    <AnalyticsPage title="Sessions" description="Every visit, newest first. Open one to watch it.">
+    <AnalyticsPage
+      icon={IconPlayerPlay}
+      title="Sessions"
+      description="Every visit, newest first. Open one to watch it."
+    >
       {(project) => <Body projectId={project.id} />}
     </AnalyticsPage>
   );

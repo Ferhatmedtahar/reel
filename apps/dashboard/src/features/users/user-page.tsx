@@ -21,7 +21,7 @@ function SessionRow({ s }: { s: SessionSummary }) {
   return (
     <Link
       to={`/sessions/${encodeURIComponent(s.id)}`}
-      className={`${COLUMNS} h-full hover:bg-raised`}
+      className={`${COLUMNS} h-full hover:bg-sunken`}
     >
       <time className="text-sm" dateTime={isoUtc(s.startedAt)} title={isoUtc(s.startedAt)}>
         {formatDateTime(s.startedAt)}
@@ -62,7 +62,7 @@ export function UserPage() {
           notFound ? (
             <Link
               to="/users"
-              className="inline-flex h-9 items-center rounded-lg bg-raised px-3.5 text-sm font-medium"
+              className="inline-flex h-9 items-center rounded-lg border-2 border-line bg-raised px-3.5 text-sm font-semibold shadow-neo-sm"
             >
               Back to users
             </Link>
@@ -106,7 +106,7 @@ export function UserPage() {
             <Stat label="Sessions" value={formatNumber(u.sessions)} />
             <Stat label="Pageviews" value={formatNumber(u.pageviews)} />
             <Stat label="Errors" value={formatNumber(u.errors)} alert={u.errors > 0} />
-            <div className="min-h-24 rounded-xl bg-raised p-4">
+            <div className="min-h-24 rounded-xl border-2 border-line bg-raised shadow-neo p-4">
               <span className="text-xs font-medium text-muted">Top routes</span>
               {u.topRoutes.length === 0 ? (
                 <p className="mt-2 text-sm text-muted">None yet</p>

@@ -183,7 +183,9 @@ describe('recording options', () => {
         maskAllInputs: true,
         maskInputOptions: { password: true },
         maskTextSelector: expect.stringContaining('[data-pt-mask]'),
-        blockSelector: '[data-pt-block]',
+        blockSelector: expect.stringMatching(
+          /^\[data-pt-block\], .*body > :not\(:defined\).*chrome-extension/,
+        ),
         recordCrossOriginIframes: false,
         recordCanvas: false,
         checkoutEveryNms: 60_000,

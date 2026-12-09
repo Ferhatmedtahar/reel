@@ -68,7 +68,7 @@ function NoRecording({ state, onRetry }: { state: RecordingState; onRetry: () =>
         role="status"
         aria-busy="true"
         aria-label="Loading recording"
-        className="flex h-full min-h-64 flex-col items-center justify-center gap-3 rounded-xl bg-raised"
+        className="flex h-full min-h-64 flex-col items-center justify-center gap-3 rounded-xl border-2 border-line bg-raised shadow-neo"
       >
         <div className="h-2 w-48 overflow-hidden rounded-full bg-sunken">
           <div
@@ -84,7 +84,7 @@ function NoRecording({ state, onRetry }: { state: RecordingState; onRetry: () =>
   }
   if (state.status === 'expired') {
     return (
-      <div className="rounded-xl bg-raised">
+      <div className="rounded-xl border-2 border-line bg-raised shadow-neo">
         <StateView
           title="This recording has expired"
           description="Recordings are deleted after the retention period. The session facts and timeline are still here."
@@ -94,7 +94,7 @@ function NoRecording({ state, onRetry }: { state: RecordingState; onRetry: () =>
   }
   if (state.status === 'error') {
     return (
-      <div className="rounded-xl bg-raised">
+      <div className="rounded-xl border-2 border-line bg-raised shadow-neo">
         <StateView
           tone="error"
           title="Could not load the recording"
@@ -109,7 +109,7 @@ function NoRecording({ state, onRetry }: { state: RecordingState; onRetry: () =>
     );
   }
   return (
-    <div className="rounded-xl bg-raised">
+    <div className="rounded-xl border-2 border-line bg-raised shadow-neo">
       <StateView
         title="No recording for this session"
         description="Recording may be turned off, the visitor may be outside the sample, or the session was too short."
@@ -123,7 +123,7 @@ function Behavior({ b }: { b: SessionBehavior }) {
   const top = b.hoverDwell[0];
   return (
     <div className="px-4">
-      <details className="rounded-xl bg-raised">
+      <details className="rounded-xl border-2 border-line bg-raised shadow-neo">
         <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
           Attention (mouse proxy)
         </summary>
@@ -229,7 +229,7 @@ export function SessionPage() {
           notFound ? (
             <Link
               to="/sessions"
-              className="inline-flex h-9 items-center rounded-lg bg-raised px-3.5 text-sm font-medium"
+              className="inline-flex h-9 items-center rounded-lg border-2 border-line bg-raised px-3.5 text-sm font-semibold shadow-neo-sm"
             >
               Back to sessions
             </Link>
@@ -272,7 +272,7 @@ export function SessionPage() {
                 {s.flags.map((f) => (
                   <li
                     key={f}
-                    className="rounded-md bg-raised px-2 py-1 text-xs font-medium text-accent-ink"
+                    className="rounded-md border-2 border-line bg-raised px-2 py-1 text-xs font-medium text-accent-ink"
                   >
                     {FLAG_LABELS[f] ?? f}
                   </li>
@@ -340,7 +340,7 @@ export function SessionPage() {
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="What happens here?"
                 aria-label="Note for this moment"
-                className="h-9 min-w-0 flex-1 rounded-lg bg-raised px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                className="h-9 min-w-0 flex-1 rounded-lg border-2 border-line bg-raised px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
               />
               <Button type="submit" variant="primary" disabled={addMark.isPending || !note.trim()}>
                 Save note
@@ -357,7 +357,7 @@ export function SessionPage() {
           ) : null}
         </div>
 
-        <aside className="flex min-h-64 min-w-0 flex-col rounded-xl bg-raised lg:max-h-[calc(100dvh-14rem)]">
+        <aside className="flex min-h-64 min-w-0 flex-col rounded-xl border-2 border-line bg-raised shadow-neo lg:max-h-[calc(100dvh-14rem)]">
           <h2 className="px-3 pb-1 pt-3 text-sm font-medium">Timeline</h2>
           <div className="min-h-0 flex-1">
             <TimelinePanel
