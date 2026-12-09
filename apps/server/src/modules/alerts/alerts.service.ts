@@ -15,7 +15,7 @@ import { newId } from '../../common/ids.ts';
 import { MetricsProvider } from '../../common/metrics.ts';
 import { LoggerProvider } from '../../common/logger.ts';
 import { Config } from '../../config/config.ts';
-import { defineProvider, NotFoundException } from '../../core/index.ts';
+import { BadRequestException, defineProvider, NotFoundException } from '../../core/index.ts';
 import { ProjectsService } from '../projects/projects.service.ts';
 import { AlertSenderProvider, AlertTiming, type AlertPayload } from './alert-sender.ts';
 import { AlertsRepo, toRule, type RuleRow } from './alerts.repo.ts';
@@ -178,6 +178,30 @@ export const AlertsService = defineProvider('AlertsService', (inject) => {
         ...(body.config === undefined ? {} : { config: { ...rule.config, ...body.config } }),
       });
       return toRule(repo.ruleById(id)!);
+    },
+
+    /** Sends a clearly labelled sample so an admin can check a channel. Not recorded as a delivery. */
+    async sendTest(channel: AlertChannel): Promise<{ ok: true }> {
+      if (!sender.configured()[channel]) {
+        throw new BadRequestException('That channel is not set up yet. Add it in Settings first.');
+      }
+      const base = config.PUBLIC_URL.replace(/\/+$/, '');
+      const text = `Test alert from Replay. If you can read this, the ${channel} channel works.\n${base}/alerts`;
+      try {
+        await sender.send(channel, {
+          event: 'new_issue',
+          project: { id: 'test', name: 'Test' },
+          issue: null,
+          route: null,
+          url: `${base}/alerts`,
+          text,
+          sentAt: Date.now(),
+        });
+      } catch (e) {
+        const detail = e instanceof Error ? e.message.slice(0, 200) : 'send failed';
+        throw new BadRequestException(`The ${channel} channel did not accept the test: ${detail}`);
+      }
+      return { ok: true };
     },
 
     deliveries(projectId: string, q: PageQuery): Page<AlertDelivery> {

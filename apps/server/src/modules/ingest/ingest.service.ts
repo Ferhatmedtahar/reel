@@ -6,9 +6,9 @@ import {
   type Project,
 } from '@app/shared';
 import { LoggerProvider } from '../../common/logger.ts';
-import { Config } from '../../config/config.ts';
 import { defineProvider } from '../../core/index.ts';
 import { AlertsService } from '../alerts/alerts.service.ts';
+import { SettingsService } from '../settings/settings.service.ts';
 import { ErrorsService } from '../errors/errors.service.ts';
 import { IngestRepo, type StoredEvent } from './ingest.repo.ts';
 import { IngestSignals } from './ingest.signals.ts';
@@ -49,7 +49,7 @@ function limitedTraits(value: unknown): Record<string, unknown> {
 
 export const IngestService = defineProvider('IngestService', (inject) => {
   const repo = inject(IngestRepo);
-  const config = inject(Config);
+  const settings = inject(SettingsService);
   const errors = inject(ErrorsService);
   const alerts = inject(AlertsService);
   const logger = inject(LoggerProvider);
@@ -57,7 +57,7 @@ export const IngestService = defineProvider('IngestService', (inject) => {
   return {
     record(project: Project, batch: EventBatch, meta: IngestMeta = {}): IngestResult {
       const sessionId = `${project.id}:${batch.session_id}`;
-      if (!config.INGEST_ALLOW_BOTS && isBot(meta.userAgent)) {
+      if (!settings.bool('ingestAllowBots') && isBot(meta.userAgent)) {
         signals.browserBatch(project.id, sessionId, 'bot');
         return { accepted: false, stored: 0 };
       }

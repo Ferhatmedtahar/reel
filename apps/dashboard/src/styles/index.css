@@ -56,6 +56,10 @@
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
   --color-line: var(--line);
+  /* Radii are 2px rounder than Tailwind's defaults: soft corners on a hard, inked frame. */
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
   --shadow-neo: 3px 3px 0 0 var(--shadow-color);
   --shadow-neo-sm: 2px 2px 0 0 var(--shadow-color);
   --font-sans:

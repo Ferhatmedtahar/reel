@@ -48,6 +48,23 @@ export function useSessions(
   });
 }
 
+/** The newest few sessions, for the overview. */
+export function useRecentSessions(projectId: string, range: Range, limit = 5) {
+  return useQuery({
+    queryKey: ['sessions-recent', projectId, range, limit],
+    queryFn: ({ signal }) => {
+      const { from, to } = windowFor(range);
+      const params = new URLSearchParams({
+        projectId,
+        from: String(from),
+        to: String(to),
+        limit: String(limit),
+      });
+      return api<Page<SessionListItem>>('GET', `/api/sessions?${params}`, undefined, signal);
+    },
+  });
+}
+
 export function useSession(id: string) {
   return useQuery({
     queryKey: ['session', id],

@@ -1,41 +1,69 @@
 import type { IssueStatus, Occurrence } from '@app/shared';
+import { IconPlayerPlay } from '@tabler/icons-react';
+import { useMemo } from 'react';
 import { Link, useParams } from 'react-router';
 import { formatDateTime, formatNumber, isoUtc } from '../../shared/format.ts';
 import { Button } from '../../shared/ui/button.tsx';
-import { DataList } from '../../shared/ui/data-list.tsx';
+import { columnsFor, DataTable, WATCH_LINK } from '../../shared/ui/data-table.tsx';
 import { Stat, StatSkeleton } from '../../shared/ui/stat.tsx';
 import { StateView } from '../../shared/ui/state-view.tsx';
 import { useIssue, useOccurrences, useSetIssueStatus } from './api.ts';
 
-const COLUMNS =
-  'grid items-center gap-4 px-4 grid-cols-[1fr_5rem] md:grid-cols-[11rem_9rem_1fr_5rem]';
+const col = columnsFor<Occurrence>();
 
-function OccurrenceRow({ o }: { o: Occurrence }) {
-  return (
-    <div className={`${COLUMNS} h-full hover:bg-sunken`}>
-      <time className="text-sm" dateTime={isoUtc(o.ts)} title={isoUtc(o.ts)}>
-        {formatDateTime(o.ts)}
+const OCCURRENCE_COLUMNS = col.columns([
+  col.accessor('ts', {
+    id: 'when',
+    header: 'When',
+    cell: (c) => (
+      <time
+        className="whitespace-nowrap"
+        dateTime={isoUtc(c.getValue())}
+        title={isoUtc(c.getValue())}
+      >
+        {formatDateTime(c.getValue())}
       </time>
-      <span className="hidden truncate text-sm text-muted md:block">{o.route ?? '-'}</span>
-      <span className="hidden truncate text-sm md:block" title={o.message}>
-        {o.source === 'server' ? (
-          <span className="mr-2 rounded border-2 border-line bg-raised px-1.5 py-0.5 text-xs font-medium text-muted">
-            Backend
-          </span>
-        ) : null}
-        {o.message}
-      </span>
-      {o.sessionId ? (
+    ),
+  }),
+  col.accessor('route', {
+    id: 'route',
+    header: 'Route',
+    cell: (c) => <span className="text-muted">{c.getValue() ?? '-'}</span>,
+  }),
+  col.display({
+    id: 'message',
+    header: 'Message',
+    cell: (c) => {
+      const o = c.row.original;
+      return (
+        <span className="block max-w-md truncate" title={o.message}>
+          {o.source === 'server' ? (
+            <span className="mr-2 rounded border-2 border-line bg-sunken px-1.5 py-0.5 text-xs font-semibold text-muted">
+              Backend
+            </span>
+          ) : null}
+          {o.message}
+        </span>
+      );
+    },
+  }),
+  col.display({
+    id: 'session',
+    header: 'Session',
+    cell: (c) => {
+      const o = c.row.original;
+      return o.sessionId ? (
         <Link
           to={`/sessions/${encodeURIComponent(o.sessionId)}?at=${o.ts}`}
-          className="text-right text-sm font-medium text-accent-ink hover:underline"
+          className={WATCH_LINK}
           aria-label={`Watch the session where this happened at ${formatDateTime(o.ts)}`}
         >
+          <IconPlayerPlay size={14} stroke={2.5} aria-hidden="true" />
           Watch
         </Link>
       ) : (
         <span
-          className="text-right text-sm text-muted"
+          className="text-xs text-muted"
           title={
             o.traceId
               ? `Trace ${o.traceId}: shown in the session that made this request`
@@ -44,8 +72,71 @@ function OccurrenceRow({ o }: { o: Occurrence }) {
         >
           No session
         </span>
-      )}
-    </div>
+      );
+    },
+  }),
+]);
+
+function Occurrences({ query }: { query: ReturnType<typeof useOccurrences> }) {
+  const items = useMemo(() => query.data?.pages.flatMap((p) => p.items) ?? [], [query.data]);
+  if (query.status === 'pending') {
+    return query.fetchStatus === 'idle' ? (
+      <StateView title="Not ready yet" />
+    ) : (
+      <div
+        role="status"
+        aria-label="Loading occurrences"
+        className="h-48 animate-pulse rounded-xl border-2 border-line/30 bg-raised"
+      />
+    );
+  }
+  if (query.status === 'error') {
+    return (
+      <StateView
+        tone="error"
+        title="Could not load occurrences"
+        description={query.error.message}
+        action={
+          <Button variant="primary" onClick={() => void query.refetch()}>
+            Try again
+          </Button>
+        }
+      />
+    );
+  }
+  if (items.length === 0) {
+    return (
+      <StateView title="No occurrences" description="They may have been removed by retention." />
+    );
+  }
+  return (
+    <DataTable
+      label="Occurrences"
+      data={items}
+      columns={OCCURRENCE_COLUMNS}
+      getRowId={(o) => o.id}
+      mobileHidden={['route']}
+      footer={
+        query.hasNextPage || query.isFetchNextPageError ? (
+          <div className="flex items-center justify-between gap-3">
+            <span
+              className={`text-xs ${query.isFetchNextPageError ? 'text-accent-ink' : 'text-muted'}`}
+            >
+              {query.isFetchNextPageError
+                ? 'Could not load more.'
+                : `Showing ${items.length} so far`}
+            </span>
+            <Button
+              className="h-8 text-xs"
+              disabled={query.isFetchingNextPage}
+              onClick={() => void query.fetchNextPage()}
+            >
+              {query.isFetchingNextPage ? 'Loading…' : 'Load more'}
+            </Button>
+          </div>
+        ) : undefined
+      }
+    />
   );
 }
 
@@ -182,29 +273,12 @@ export function IssuePage() {
         </div>
       ) : null}
 
-      <div className="flex min-h-96 flex-1 flex-col">
-        <h2 className="px-4 pb-2 text-sm font-medium">Occurrences</h2>
-        <div
-          className={`${COLUMNS} h-8 shrink-0 text-xs font-medium text-muted`}
-          aria-hidden="true"
-        >
-          <span>When</span>
-          <span className="hidden md:block">Route</span>
-          <span className="hidden md:block">Message</span>
-        </div>
-        <div className="min-h-0 flex-1">
-          <DataList
-            label="Occurrences"
-            query={occurrences}
-            getKey={(o: Occurrence) => o.id}
-            renderRow={(o: Occurrence) => <OccurrenceRow o={o} />}
-            idle={{ title: 'Not ready yet' }}
-            empty={{
-              title: 'No occurrences',
-              description: 'They may have been removed by retention.',
-            }}
-          />
-        </div>
+      <div className="flex flex-col gap-3 px-4 pb-8">
+        <h2 className="flex items-center gap-2 text-base font-bold">
+          <IconPlayerPlay size={18} stroke={2} aria-hidden="true" />
+          Sessions where this happened
+        </h2>
+        <Occurrences query={occurrences} />
       </div>
     </section>
   );

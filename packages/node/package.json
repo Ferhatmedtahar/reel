@@ -1,19 +1,42 @@
 {
   "name": "@app/node",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "description": "Server SDK: errors, requests and logs from Node, edge, Lambda and Workers backends.",
+  "license": "UNLICENSED",
+  "files": [
+    "dist",
+    "README.md"
+  ],
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
     "./next": "./src/next.ts"
   },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      },
+      "./next": {
+        "types": "./dist/next.d.ts",
+        "import": "./dist/next.js"
+      }
+    },
+    "access": "public"
+  },
   "scripts": {
     "build": "vp pack",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "pack:check": "node scripts/pack-check.mjs",
+    "prepack": "vp pack"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "vite-plus": "1.9.0"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }

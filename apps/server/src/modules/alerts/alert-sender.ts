@@ -1,6 +1,6 @@
 import type { AlertChannel, AlertChannels, AlertType } from '@app/shared';
-import { Config } from '../../config/config.ts';
 import { defineProvider } from '../../core/index.ts';
+import { SettingsService } from '../settings/settings.service.ts';
 
 /** What every channel receives. The webhook gets it as JSON; Telegram gets `text`. */
 export interface AlertPayload {
@@ -35,25 +35,32 @@ async function post(url: string, body: unknown): Promise<void> {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(TIMEOUT_MS),
+    // A redirect could carry the request to a host the admin never entered (an internal service).
+    redirect: 'manual',
   });
+  if (res.status >= 300 && res.status < 400)
+    throw new Error(`HTTP ${res.status} (redirects are not followed)`);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
 }
 
 /** Real senders. Tests replace this provider with a fake. */
 export const AlertSenderProvider = defineProvider<AlertSender>('AlertSender', (inject) => {
-  const config = inject(Config);
+  const settings = inject(SettingsService);
   return {
     configured: () => ({
-      webhook: !!config.ALERT_WEBHOOK_URL,
-      telegram: !!config.TELEGRAM_BOT_TOKEN && !!config.TELEGRAM_CHAT_ID,
+      webhook: !!settings.string('alertWebhookUrl'),
+      telegram: !!settings.string('telegramBotToken') && !!settings.string('telegramChatId'),
     }),
     async send(channel, payload) {
-      if (channel === 'webhook' && config.ALERT_WEBHOOK_URL) {
-        await post(config.ALERT_WEBHOOK_URL, payload);
-      } else if (channel === 'telegram' && config.TELEGRAM_BOT_TOKEN && config.TELEGRAM_CHAT_ID) {
+      const webhook = settings.string('alertWebhookUrl');
+      const token = settings.string('telegramBotToken');
+      const chatId = settings.string('telegramChatId');
+      if (channel === 'webhook' && webhook) {
+        await post(webhook, payload);
+      } else if (channel === 'telegram' && token && chatId) {
         // The token is part of the URL, so errors must never echo it: only the status is kept.
-        await post(`https://api.telegram.org/bot${config.TELEGRAM_BOT_TOKEN}/sendMessage`, {
-          chat_id: config.TELEGRAM_CHAT_ID,
+        await post(`https://api.telegram.org/bot${token}/sendMessage`, {
+          chat_id: chatId,
           text: payload.text,
           disable_web_page_preview: true,
         });

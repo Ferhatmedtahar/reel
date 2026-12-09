@@ -1,6 +1,7 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import type { EraseResult, ErasePersonQuery, RetentionResult } from '@app/shared';
 import { Config } from '../../config/config.ts';
+import { SettingsService } from '../settings/settings.service.ts';
 import { defineProvider, NotFoundException } from '../../core/index.ts';
 import { LoggerProvider } from '../../common/logger.ts';
 import { AuthService } from '../auth/auth.service.ts';
@@ -27,6 +28,7 @@ const tick = (): Promise<void> => new Promise((resolve) => setImmediate(resolve)
 
 export const PrivacyService = defineProvider('PrivacyService', (inject) => {
   const config = inject(Config);
+  const settings = inject(SettingsService);
   const repo = inject(PrivacyRepo);
   const storage = inject(ReplayStorage);
   const auth = inject(AuthService);
@@ -137,8 +139,8 @@ export const PrivacyService = defineProvider('PrivacyService', (inject) => {
      * (their leftover rows cascade), then visitors and issues left with nothing.
      */
     async runRetention(now: number = Date.now()): Promise<RetentionResult> {
-      const replayCutoff = now - config.RETENTION_DAYS_REPLAY * DAY;
-      const eventsCutoff = now - config.RETENTION_DAYS_EVENTS * DAY;
+      const replayCutoff = now - settings.number('retentionDaysReplay') * DAY;
+      const eventsCutoff = now - settings.number('retentionDaysEvents') * DAY;
       const result: RetentionResult = {
         events: 0,
         requests: 0,

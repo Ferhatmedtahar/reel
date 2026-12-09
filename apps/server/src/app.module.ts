@@ -18,6 +18,7 @@ import { ReplayModule } from './modules/replay/replay.module.ts';
 import { PinsModule } from './modules/pins/pins.module.ts';
 import { PreferencesModule } from './modules/preferences/preferences.module.ts';
 import { ProjectsModule } from './modules/projects/projects.module.ts';
+import { SettingsModule } from './modules/settings/settings.module.ts';
 import { SessionsModule } from './modules/sessions/sessions.module.ts';
 import { TagsModule } from './modules/tags/tags.module.ts';
 import { UsersModule } from './modules/users/users.module.ts';
@@ -33,6 +34,7 @@ export const AppModule = defineModule({
     ProjectsModule,
     SessionsModule,
     PreferencesModule,
+    SettingsModule,
     PinsModule,
     TagsModule,
     MarksModule,

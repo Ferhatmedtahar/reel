@@ -519,3 +519,10 @@ export const privacyAudit = sqliteTable(
   },
   (t) => [index('privacy_audit_ts_idx').on(t.ts, t.id)],
 );
+
+/** Instance-wide settings saved from the dashboard. Secrets are stored encrypted (see settings.crypto.ts). */
+export const settings = sqliteTable('settings', {
+  key: text('key').primaryKey(),
+  value: text('value').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+});

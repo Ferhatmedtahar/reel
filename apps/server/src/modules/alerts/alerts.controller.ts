@@ -2,6 +2,7 @@ import {
   alertProjectQuerySchema,
   idParamSchema,
   pageQuerySchema,
+  testAlertBodySchema,
   updateAlertRuleBodySchema,
 } from '@app/shared';
 import { defineController } from '../../core/index.ts';
@@ -24,6 +25,9 @@ export const AlertsController = defineController(
       ),
       route.patch('/rules/:id', ({ params, body }) => alerts.updateRule(params.id, body), {
         schemas: { params: idParamSchema, body: updateAlertRuleBodySchema },
+      }),
+      route.post('/test', ({ body }) => alerts.sendTest(body.channel), {
+        schemas: { body: testAlertBodySchema },
       }),
       route.get('/deliveries', ({ query }) => alerts.deliveries(query.projectId, query), {
         schemas: { query: alertProjectQuerySchema.extend(pageQuerySchema.shape) },

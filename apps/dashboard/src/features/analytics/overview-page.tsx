@@ -18,6 +18,7 @@ import { BarChart } from '../../shared/ui/bar-chart.tsx';
 import { Button } from '../../shared/ui/button.tsx';
 import { Stat, StatSkeleton } from '../../shared/ui/stat.tsx';
 import { StateView } from '../../shared/ui/state-view.tsx';
+import { RecentSessions } from '../sessions/recent-sessions.tsx';
 import { InstallSnippet } from '../projects/install-snippet.tsx';
 import { AnalyticsPage } from '../scope/analytics-page.tsx';
 import { useOverview } from './api.ts';
@@ -164,7 +165,10 @@ function OverviewBody({
             </div>
           </div>
         ) : (
-          <Chart data={data} range={range} />
+          <>
+            <Chart data={data} range={range} />
+            <RecentSessions projectId={projectId} range={range} />
+          </>
         )}
         {query.isError && data ? (
           <p role="alert" className="text-sm text-accent-ink">

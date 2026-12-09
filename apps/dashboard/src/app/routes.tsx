@@ -92,6 +92,18 @@ export const router = createBrowserRouter([
             }),
           },
           {
+            path: 'alerts',
+            lazy: async () => ({
+              Component: (await import('../features/alerts/alerts-page.tsx')).AlertsPage,
+            }),
+          },
+          {
+            path: 'settings',
+            lazy: async () => ({
+              Component: (await import('../features/settings/settings-page.tsx')).SettingsPage,
+            }),
+          },
+          {
             path: 'integrations',
             lazy: async () => ({
               Component: (await import('../features/integrations/integrations-page.tsx'))

@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { formatNumber } from '../../shared/format.ts';
 import { useScope } from '../../shared/state/scope.ts';
 import { Button } from '../../shared/ui/button.tsx';
+import { Select } from '../../shared/ui/select.tsx';
 import { StateView } from '../../shared/ui/state-view.tsx';
 import { useRoutes } from '../analytics/api.ts';
 import { AnalyticsPage } from '../scope/analytics-page.tsx';
@@ -111,20 +112,15 @@ function Body({ projectId }: { projectId: string }) {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex flex-wrap items-center gap-3 px-4 pb-3">
-        <label className="flex items-center gap-2 text-sm text-muted">
-          Page
-          <select
+        <div className="flex items-center gap-2 text-sm text-muted">
+          <span aria-hidden="true">Page</span>
+          <Select
+            label="Page"
             value={route}
-            onChange={(e) => setRoute(e.target.value)}
-            className="h-9 max-w-64 rounded-lg border-2 border-line bg-raised px-2 text-sm text-ink"
-          >
-            {options.map((r) => (
-              <option key={r} value={r}>
-                {r}
-              </option>
-            ))}
-          </select>
-        </label>
+            options={options.map((r) => ({ value: r, label: r }))}
+            onValueChange={setRoute}
+          />
+        </div>
         <Segmented
           label="Screen size"
           value={viewport}

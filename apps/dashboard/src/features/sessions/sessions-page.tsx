@@ -13,6 +13,7 @@ import {
   personName,
 } from '../../shared/format.ts';
 import { useScope } from '../../shared/state/scope.ts';
+import { Select } from '../../shared/ui/select.tsx';
 import { DataList } from '../../shared/ui/data-list.tsx';
 import { AnalyticsPage } from '../scope/analytics-page.tsx';
 import { SESSION_FLAGS } from '@app/shared';
@@ -23,6 +24,11 @@ const FILTERS: { id: SessionFilter; label: string }[] = [
   { id: 'all', label: 'All' },
   { id: 'errors', label: 'With errors' },
   { id: 'replay', label: 'With recording' },
+];
+
+const FLAG_OPTIONS: { value: FlagFilter; label: string }[] = [
+  { value: '', label: 'Any' },
+  ...SESSION_FLAGS.map((f) => ({ value: f, label: FLAG_LABELS[f] ?? f })),
 ];
 
 const COLUMNS =
@@ -91,21 +97,10 @@ function Body({ projectId }: { projectId: string }) {
             </Toggle>
           ))}
         </ToggleGroup>
-        <label className="flex items-center gap-2 text-sm text-muted">
-          Pattern
-          <select
-            value={flag}
-            onChange={(e) => setFlag(e.target.value as FlagFilter)}
-            className="h-9 rounded-lg border-2 border-line bg-raised px-2 text-sm text-ink"
-          >
-            <option value="">Any</option>
-            {SESSION_FLAGS.map((f) => (
-              <option key={f} value={f}>
-                {FLAG_LABELS[f]}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="flex items-center gap-2 text-sm text-muted">
+          <span aria-hidden="true">Pattern</span>
+          <Select label="Pattern" value={flag} options={FLAG_OPTIONS} onValueChange={setFlag} />
+        </div>
       </div>
       <div className={`${COLUMNS} h-8 shrink-0 text-xs font-medium text-muted`} aria-hidden="true">
         <span>Started</span>

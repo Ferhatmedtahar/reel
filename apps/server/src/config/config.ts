@@ -67,7 +67,10 @@ const envSchema = z.object({
     .transform((v) => v === 'true'),
 });
 
-export type AppConfig = z.infer<typeof envSchema>;
+export type AppConfig = z.infer<typeof envSchema> & {
+  /** Names of the variables the operator actually set. Those settings are locked in the dashboard. */
+  fromEnv: ReadonlySet<string>;
+};
 
 export class ConfigError extends Error {
   constructor(readonly problems: string[]) {
@@ -79,7 +82,14 @@ export class ConfigError extends Error {
 /** Pure: validates an env object. Throws ConfigError with one readable line per problem. */
 export function loadConfig(env: Record<string, string | undefined>): AppConfig {
   const result = envSchema.safeParse(env);
-  if (result.success) return result.data;
+  if (result.success) {
+    const fromEnv = new Set(
+      Object.entries(env)
+        .filter(([, v]) => v !== undefined && v !== '')
+        .map(([k]) => k),
+    );
+    return { ...result.data, fromEnv };
+  }
   throw new ConfigError(
     result.error.issues.map((i) => `${i.path.join('.') || 'env'}: ${i.message}`),
   );

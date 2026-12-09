@@ -5,6 +5,7 @@ import { DatabaseModule } from '../../database/database.module.ts';
 import { AlertsModule } from '../alerts/alerts.module.ts';
 import { ErrorsModule } from '../errors/errors.module.ts';
 import { ProjectsModule } from '../projects/projects.module.ts';
+import { SettingsModule } from '../settings/settings.module.ts';
 import { IngestController } from './ingest.controller.ts';
 import {
   IngestIpRateLimitGuard,
@@ -26,7 +27,15 @@ import { ServerIngestService } from './server-ingest.service.ts';
 
 export const IngestModule = defineModule({
   name: 'IngestModule',
-  imports: [ConfigModule, CommonModule, DatabaseModule, ProjectsModule, ErrorsModule, AlertsModule],
+  imports: [
+    ConfigModule,
+    CommonModule,
+    DatabaseModule,
+    ProjectsModule,
+    ErrorsModule,
+    AlertsModule,
+    SettingsModule,
+  ],
   providers: [
     IngestRepo,
     IngestService,
