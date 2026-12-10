@@ -1,78 +1,113 @@
-import { IconUsers } from '@tabler/icons-react';
+import { IconArrowRight, IconUsers } from '@tabler/icons-react';
 import type { UserSummary } from '@app/shared';
-import { Link } from 'react-router';
+import { useMemo } from 'react';
+import { Link, useNavigate } from 'react-router';
 import { formatNumber, formatRelative, isoUtc, personName } from '../../shared/format.ts';
 import { useScope } from '../../shared/state/scope.ts';
-import { DataList } from '../../shared/ui/data-list.tsx';
+import { columnsFor, OPEN_LINK } from '../../shared/ui/data-table.tsx';
+import { InfiniteTable } from '../../shared/ui/infinite-table.tsx';
+import { useAnonymize } from '../privacy/api.ts';
 import { AnalyticsPage } from '../scope/analytics-page.tsx';
 import { useUsers } from './api.ts';
-import { useAnonymize } from '../privacy/api.ts';
 
-const COLUMNS =
-  'grid items-center gap-4 px-4 grid-cols-[1fr_4.5rem_6.5rem] md:grid-cols-[1fr_5rem_5rem_5rem_8rem]';
+const col = columnsFor<UserSummary>();
+const userHref = (id: string) => `/users/${encodeURIComponent(id)}`;
+const num = (v: number, alert = false) => (
+  <span className={`tabular-nums ${alert && v > 0 ? 'font-bold text-accent-ink' : ''}`}>
+    {formatNumber(v)}
+  </span>
+);
 
-function UserRow({ u }: { u: UserSummary }) {
-  const anonymize = useAnonymize();
-  return (
-    <Link to={`/users/${encodeURIComponent(u.id)}`} className={`${COLUMNS} h-full hover:bg-sunken`}>
-      <span className="min-w-0">
-        <span className="block truncate text-sm font-medium">{personName(u, anonymize)}</span>
-        <span className="block truncate text-xs text-muted">
-          {u.userId ? 'Identified' : 'Anonymous'}
+function userColumns(anonymize: boolean) {
+  return col.columns([
+    col.display({
+      id: 'person',
+      header: 'Person',
+      cell: (c) => {
+        const u = c.row.original;
+        const name = personName(u, anonymize);
+        return (
+          <span className="flex min-w-0 items-center gap-3">
+            <span
+              aria-hidden="true"
+              className="flex size-8 shrink-0 items-center justify-center rounded-full border border-line bg-accent-soft text-xs font-bold uppercase text-accent-ink"
+            >
+              {name.slice(0, 1)}
+            </span>
+            <span className="min-w-0">
+              <span className="block max-w-64 truncate font-semibold">{name}</span>
+              <span
+                className={`mt-0.5 inline-block rounded border px-1.5 text-[11px] font-semibold ${u.userId ? 'border-line/40 bg-accent-soft text-accent-ink' : 'border-line/20 bg-sunken text-muted'}`}
+              >
+                {u.userId ? 'Identified' : 'Anonymous'}
+              </span>
+            </span>
+          </span>
+        );
+      },
+    }),
+    col.accessor('sessions', { header: 'Sessions', cell: (c) => num(c.getValue()) }),
+    col.accessor('pageviews', { header: 'Pageviews', cell: (c) => num(c.getValue()) }),
+    col.accessor('errors', { header: 'Errors', cell: (c) => num(c.getValue(), true) }),
+    col.accessor('lastSeen', {
+      id: 'lastSeen',
+      header: 'Last seen',
+      cell: (c) => (
+        <time
+          className="whitespace-nowrap text-muted"
+          dateTime={isoUtc(c.getValue())}
+          title={isoUtc(c.getValue())}
+        >
+          {formatRelative(c.getValue())}
+        </time>
+      ),
+    }),
+    col.display({
+      id: 'action',
+      header: () => <span className="sr-only">Open</span>,
+      cell: (c) => (
+        <span className="flex justify-end">
+          <Link
+            to={userHref(c.row.original.id)}
+            className={OPEN_LINK}
+            aria-label={`Open ${personName(c.row.original, anonymize)}`}
+          >
+            <IconArrowRight size={16} stroke={2.5} aria-hidden="true" />
+          </Link>
         </span>
-      </span>
-      <span className="hidden text-right text-sm tabular-nums md:block">
-        {formatNumber(u.sessions)}
-      </span>
-      <span className="text-right text-sm tabular-nums">{formatNumber(u.pageviews)}</span>
-      <span
-        className={`hidden text-right text-sm tabular-nums md:block ${u.errors > 0 ? 'text-accent-ink' : 'text-muted'}`}
-      >
-        {formatNumber(u.errors)}
-      </span>
-      <time
-        className="text-right text-sm text-muted"
-        dateTime={isoUtc(u.lastSeen)}
-        title={isoUtc(u.lastSeen)}
-      >
-        {formatRelative(u.lastSeen)}
-      </time>
-    </Link>
-  );
+      ),
+    }),
+  ]);
 }
 
 function Body({ projectId }: { projectId: string }) {
   const range = useScope((s) => s.range);
   const query = useUsers(projectId, range);
+  const anonymize = useAnonymize();
+  const navigate = useNavigate();
+  const columns = useMemo(() => userColumns(anonymize), [anonymize]);
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className={`${COLUMNS} h-8 shrink-0 text-xs font-medium text-muted`} aria-hidden="true">
-        <span>Person</span>
-        <span className="hidden text-right md:block">Sessions</span>
-        <span className="text-right">Pageviews</span>
-        <span className="hidden text-right md:block">Errors</span>
-        <span className="text-right">Last seen</span>
-      </div>
-      <div className="min-h-0 flex-1">
-        <DataList
-          label="Users"
-          query={query}
-          getKey={(u: UserSummary) => u.id}
-          renderRow={(u: UserSummary) => <UserRow u={u} />}
-          idle={{ title: 'Pick a project' }}
-          empty={{
-            title: 'No users in this range',
-            description: 'People appear here after their first visit. Try a longer range.',
-          }}
-        />
-      </div>
+    <div className="h-full overflow-auto px-4 pb-8">
+      <InfiniteTable
+        label="Users"
+        query={query}
+        columns={columns}
+        getRowId={(u) => u.id}
+        mobileHidden={['sessions', 'errors']}
+        onRowClick={(u) => void navigate(userHref(u.id))}
+        idle={{ title: 'Pick a project' }}
+        empty={{
+          title: 'No users in this range',
+          description: 'People appear here after their first visit. Try a longer range.',
+        }}
+      />
     </div>
   );
 }
 
 export function UsersPage() {
   return (
-    <AnalyticsPage icon={IconUsers} title="Users" description="People who visited, newest first.">
+    <AnalyticsPage icon={IconUsers} title="Users">
       {(project) => <Body projectId={project.id} />}
     </AnalyticsPage>
   );

@@ -181,11 +181,7 @@ function Body({ projectId }: { projectId: string }) {
 
 export function RoutesPage() {
   return (
-    <AnalyticsPage
-      icon={IconRoute}
-      title="Routes"
-      description="Which pages people use, how long they stay, and where they go next."
-    >
+    <AnalyticsPage icon={IconRoute} title="Routes">
       {(project) => <Body projectId={project.id} />}
     </AnalyticsPage>
   );

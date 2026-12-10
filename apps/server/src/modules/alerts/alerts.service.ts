@@ -61,6 +61,8 @@ export const AlertsService = defineProvider('AlertsService', (inject) => {
   const inFlight = new Set<Promise<void>>();
   const timers = new Set<ReturnType<typeof setTimeout>>();
   let closing = false;
+  /** Projects that received requests since the last scheduler tick. Checked in one pass, off the ingest path. */
+  const requestsSeen = new Map<string, { id: string; name: string }>();
 
   const rulesFor = (projectId: string): RuleRow[] => {
     const existing = repo.rules(projectId);
@@ -160,6 +162,26 @@ export const AlertsService = defineProvider('AlertsService', (inject) => {
   const describe = (s: Subject) =>
     `${s.issue?.title ?? ''}\nRoute: ${s.route ?? 'unknown'} · Occurrences: ${s.issue?.count ?? 0} · Users affected: ${s.issue?.usersAffected ?? 0}`;
 
+  function evaluateFailingRequests(project: { id: string; name: string }): void {
+    for (const rule of rulesFor(project.id)) {
+      if (rule.type !== 'failing_requests' || !rule.enabled) continue;
+      const windowMinutes = rule.config.windowMinutes ?? 5;
+      const { total, failed } = repo.requestStats(project.id, Date.now() - windowMinutes * MINUTE);
+      const percent = total === 0 ? 0 : (failed / total) * 100;
+      if (
+        total >= (rule.config.minRequests ?? 20) &&
+        percent >= (rule.config.failurePercent ?? 50)
+      ) {
+        fire(
+          rule,
+          { project, issue: null, route: null },
+          `Failing requests in ${project.name}: ${failed} of ${total} failed in the last ${windowMinutes} min (${Math.round(percent)}%)`,
+          'failing_requests',
+        );
+      }
+    }
+  }
+
   return {
     channels(): AlertChannels {
       return sender.configured();
@@ -242,29 +264,27 @@ export const AlertsService = defineProvider('AlertsService', (inject) => {
       }
     },
 
-    /** Called when a batch carried request events: alert when too many recent requests failed. */
-    evaluateFailingRequests(project: { id: string; name: string }): void {
-      for (const rule of rulesFor(project.id)) {
-        if (rule.type !== 'failing_requests' || !rule.enabled) continue;
-        const windowMinutes = rule.config.windowMinutes ?? 5;
-        const { total, failed } = repo.requestStats(
-          project.id,
-          Date.now() - windowMinutes * MINUTE,
-        );
-        const percent = total === 0 ? 0 : (failed / total) * 100;
-        if (
-          total >= (rule.config.minRequests ?? 20) &&
-          percent >= (rule.config.failurePercent ?? 50)
-        ) {
-          fire(
-            rule,
-            { project, issue: null, route: null },
-            `Failing requests in ${project.name}: ${failed} of ${total} failed in the last ${windowMinutes} min (${Math.round(percent)}%)`,
-            'failing_requests',
-          );
+    /** Ingest calls this when a batch carried requests. Cheap: the check itself runs on the scheduler tick. */
+    requestsArrived(project: { id: string; name: string }): void {
+      requestsSeen.set(project.id, { id: project.id, name: project.name });
+    },
+
+    /** One scheduler tick: checks every project that received requests since the last tick. */
+    checkPending(): number {
+      const due = [...requestsSeen.values()];
+      requestsSeen.clear();
+      for (const project of due) {
+        try {
+          evaluateFailingRequests(project);
+        } catch (err) {
+          logger.error({ err, projectId: project.id }, 'failing requests check failed');
         }
       }
+      return due.length;
     },
+
+    /** Alert when too many recent requests failed. Runs from `checkPending`. */
+    evaluateFailingRequests,
 
     /** Resolves when every alert already started has finished. For tests and graceful shutdown. */
     async idle(): Promise<void> {

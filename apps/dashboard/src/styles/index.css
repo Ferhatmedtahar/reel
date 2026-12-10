@@ -23,10 +23,17 @@
   --sunken: #f1ecdf;
   --ink: #1f2430;
   --muted: #6b6a66;
-  --accent: #f2641a;
+  /* The accent is chosen in Settings. Defaults are orange; applyAccent() overwrites the -light/-dark sets. */
+  --accent-light: #f2641a;
+  --accent-ink-light: #c2410c;
+  --accent-soft-light: #fde6d6;
+  --accent-dark: #ff7a33;
+  --accent-ink-dark: #ff9a63;
+  --accent-soft-dark: #3a2518;
+  --accent: var(--accent-light);
+  --accent-ink: var(--accent-ink-light);
+  --accent-soft: var(--accent-soft-light);
   --on-accent: #1f2430;
-  --accent-ink: #c2410c; /* accent used as small text: AA on --raised */
-  --accent-soft: #fde6d6;
   --line: #1f2430;
   --shadow-color: #1f2430;
 }
@@ -37,10 +44,10 @@
   --sunken: #272b34;
   --ink: #e8eaee;
   --muted: #9aa1ad;
-  --accent: #ff7a33;
+  --accent: var(--accent-dark);
+  --accent-ink: var(--accent-ink-dark);
+  --accent-soft: var(--accent-soft-dark);
   --on-accent: #14161b;
-  --accent-ink: #ff9a63;
-  --accent-soft: #3a2518;
   --line: #4a505d;
   --shadow-color: #000000;
 }

@@ -36,11 +36,7 @@ function Tokens({ projects }: { projects: Project[] }) {
   const revoke = useRevokeToken();
   const names = new Map(projects.map((p) => [p.id, p.name]));
   return (
-    <Section
-      title="Personal tokens"
-      description="For tools that cannot sign in. Read-only, limited to the projects you pick."
-      action={<TokenDialog projects={projects} />}
-    >
+    <Section title="Personal tokens" action={<TokenDialog projects={projects} />}>
       {tokens.isPending ? (
         <ListSkeleton />
       ) : tokens.isError ? (
@@ -84,10 +80,7 @@ function Clients() {
   const clients = useClients();
   const disconnect = useDisconnectClient();
   return (
-    <Section
-      title="Connected apps"
-      description="AI tools that signed in with OAuth. Disconnecting ends their access at once."
-    >
+    <Section title="Connected apps">
       {clients.isPending ? (
         <ListSkeleton />
       ) : clients.isError ? (
@@ -172,17 +165,9 @@ export function AiPage() {
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 overflow-auto px-4 pb-6 pt-6">
-      <PageHeader
-        icon={IconRobot}
-        title="AI access"
-        description="Let AI agents read sessions, errors, logs and traces through MCP. Read-only, signed in, and every call is logged below."
-      />
+      <PageHeader icon={IconRobot} title="AI access" />
 
-      <Section
-        icon={IconPlugConnected}
-        title="Connect"
-        description="Add this server to your AI tool. It opens a browser window to sign in here and pick projects."
-      >
+      <Section icon={IconPlugConnected} title="Connect">
         <CopyBlock label="MCP server URL" text={url} />
         <CopyBlock label="Claude Code" text={`claude mcp add --transport http replay ${url}`} />
         <CopyBlock

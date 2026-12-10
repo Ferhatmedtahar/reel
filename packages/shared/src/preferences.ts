@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ACCENT_IDS, type AccentId } from './accent.ts';
 
 const tableState = z.object({
   columns: z.array(z.string().max(64)).max(50),
@@ -12,6 +13,7 @@ export const preferenceSchemas = {
   table_columns: z.record(z.string().max(64), tableState),
   anonymize_view: z.boolean(),
   sidebar: z.enum(['expanded', 'collapsed']),
+  accent: z.enum(ACCENT_IDS as [AccentId, ...AccentId[]]),
 } as const;
 
 export const PREFERENCE_KEYS = Object.keys(preferenceSchemas) as PreferenceKey[];

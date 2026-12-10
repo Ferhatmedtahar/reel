@@ -60,7 +60,9 @@ export const AnalyticsRepo = defineProvider('AnalyticsRepo', (inject) => {
 
     /** Pageviews per 15-minute slot. Slot start = slot * 900000. */
     pageviewSlots(projectId: string, from: number, to: number): { slot: number; n: number }[] {
-      const slot = sql<number>`${events.ts} / ${QUARTER_HOUR_MS}`;
+      // cast: better-sqlite3 binds JS numbers as REAL, so a bare `/ ?` divides in floating point and every row
+      // becomes its own slot (correct totals, thousands of groups).
+      const slot = sql<number>`cast(${events.ts} / ${QUARTER_HOUR_MS} as integer)`;
       return db
         .select({ slot, n: count() })
         .from(events)
@@ -188,7 +190,7 @@ export const AnalyticsRepo = defineProvider('AnalyticsRepo', (inject) => {
     },
 
     sessionSlots(projectId: string, from: number, to: number): { slot: number; n: number }[] {
-      const slot = sql<number>`${sessions.startedAt} / ${QUARTER_HOUR_MS}`;
+      const slot = sql<number>`cast(${sessions.startedAt} / ${QUARTER_HOUR_MS} as integer)`;
       return db
         .select({ slot, n: count() })
         .from(sessions)

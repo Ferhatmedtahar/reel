@@ -200,6 +200,7 @@ export const PrivacyService = defineProvider('PrivacyService', (inject) => {
 
       // Expired OAuth codes, dead tokens and old MCP audit rows (their own retention rules).
       oauth.housekeeping(now);
+      repo.optimize();
       audit({
         kind: 'retention',
         actor: 'system',

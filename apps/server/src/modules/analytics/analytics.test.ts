@@ -1,6 +1,9 @@
 import type { CreatedProject, Overview } from '@app/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 import { ingest, json, loggedIn, makeHarness, type Harness } from '../../testing/harness.ts';
+import { AnalyticsModule } from './analytics.module.ts';
+import { AnalyticsRepo } from './analytics.repo.ts';
+import { QUARTER_HOUR_MS } from './buckets.ts';
 
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
@@ -32,6 +35,25 @@ describe('GET /api/analytics/overview', () => {
     });
     return h.get(`/api/analytics/overview?${params}`);
   };
+
+  it('groups pageviews and sessions into whole 15 minute slots, not one group per row', async () => {
+    const slotStart = Math.floor((now - HOUR) / QUARTER_HOUR_MS) * QUARTER_HOUR_MS;
+    for (let i = 0; i < 3; i++) {
+      await ingest(h, project.publicKey, {
+        anon: `slot-anon-${i}`,
+        session: `slot-session-${i}`,
+        events: [0, 1, 2].map((k) => ({
+          ts: slotStart + 1000 + i * 60_000 + k * 7_000,
+          path: `/p${k}`,
+        })),
+      });
+    }
+    const repo = h.container.injectFor(AnalyticsModule)(AnalyticsRepo);
+    const pv = repo.pageviewSlots(project.id, now - 7 * DAY, now + HOUR);
+    expect(pv).toEqual([{ slot: slotStart / QUARTER_HOUR_MS, n: 9 }]);
+    const ss = repo.sessionSlots(project.id, now - 7 * DAY, now + HOUR);
+    expect(ss).toEqual([{ slot: slotStart / QUARTER_HOUR_MS, n: 3 }]);
+  });
 
   it('is all zeros with a full, zero-filled series for an empty project', async () => {
     const body = await json<Overview>(await overview());

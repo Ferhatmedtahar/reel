@@ -9,6 +9,7 @@ import {
   isoUtc,
   personName,
 } from '../../shared/format.ts';
+import { BackLink } from '../../shared/ui/back-link.tsx';
 import { Button } from '../../shared/ui/button.tsx';
 import { Stat, StatSkeleton } from '../../shared/ui/stat.tsx';
 import { StateView } from '../../shared/ui/state-view.tsx';
@@ -249,9 +250,7 @@ export function SessionPage() {
   return (
     <section className="flex h-full min-h-0 flex-col gap-3 overflow-auto">
       <header className="px-4 pt-6">
-        <Link to="/sessions" className="text-sm text-muted hover:text-ink">
-          ← Sessions
-        </Link>
+        <BackLink to="/sessions" label="Sessions" />
         {s ? (
           <>
             <h1 className="mt-2 truncate text-xl font-semibold tracking-tight">
@@ -294,10 +293,28 @@ export function SessionPage() {
       <div className="grid grid-cols-2 gap-3 px-4 md:grid-cols-4">
         {s ? (
           <>
-            <Stat label="Duration" value={formatDuration(s.durationMs)} />
-            <Stat label="Pageviews" value={formatNumber(s.pageviews)} />
-            <Stat label="Errors" value={formatNumber(s.errors)} alert={s.errors > 0} />
-            <Stat label="Rage clicks" value={formatNumber(s.rageClicks)} alert={s.rageClicks > 0} />
+            <Stat
+              label="Duration"
+              info="Time from the first to the last event."
+              value={formatDuration(s.durationMs)}
+            />
+            <Stat
+              label="Pageviews"
+              info="Pages opened during this visit."
+              value={formatNumber(s.pageviews)}
+            />
+            <Stat
+              label="Errors"
+              info="Errors thrown during this visit."
+              value={formatNumber(s.errors)}
+              alert={s.errors > 0}
+            />
+            <Stat
+              label="Rage clicks"
+              info="Fast repeated clicks on one spot, a sign of frustration."
+              value={formatNumber(s.rageClicks)}
+              alert={s.rageClicks > 0}
+            />
           </>
         ) : (
           Array.from({ length: 4 }, (_, i) => <StatSkeleton key={i} />)

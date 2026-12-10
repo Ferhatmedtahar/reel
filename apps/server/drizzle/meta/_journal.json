@@ -57,6 +57,13 @@
       "when": 1796833237857,
       "tag": "0007_m8_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1796846899832,
+      "tag": "0008_m9_events_type_idx",
+      "breakpoints": true
     }
   ]
 }

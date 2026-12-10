@@ -1,10 +1,11 @@
 import type { IssueStatus, Occurrence } from '@app/shared';
 import { IconPlayerPlay } from '@tabler/icons-react';
-import { useMemo } from 'react';
 import { Link, useParams } from 'react-router';
 import { formatDateTime, formatNumber, isoUtc } from '../../shared/format.ts';
+import { BackLink } from '../../shared/ui/back-link.tsx';
 import { Button } from '../../shared/ui/button.tsx';
-import { columnsFor, DataTable, WATCH_LINK } from '../../shared/ui/data-table.tsx';
+import { columnsFor, WATCH_LINK } from '../../shared/ui/data-table.tsx';
+import { InfiniteTable } from '../../shared/ui/infinite-table.tsx';
 import { Stat, StatSkeleton } from '../../shared/ui/stat.tsx';
 import { StateView } from '../../shared/ui/state-view.tsx';
 import { useIssue, useOccurrences, useSetIssueStatus } from './api.ts';
@@ -77,69 +78,6 @@ const OCCURRENCE_COLUMNS = col.columns([
   }),
 ]);
 
-function Occurrences({ query }: { query: ReturnType<typeof useOccurrences> }) {
-  const items = useMemo(() => query.data?.pages.flatMap((p) => p.items) ?? [], [query.data]);
-  if (query.status === 'pending') {
-    return query.fetchStatus === 'idle' ? (
-      <StateView title="Not ready yet" />
-    ) : (
-      <div
-        role="status"
-        aria-label="Loading occurrences"
-        className="h-48 animate-pulse rounded-xl border-2 border-line/30 bg-raised"
-      />
-    );
-  }
-  if (query.status === 'error') {
-    return (
-      <StateView
-        tone="error"
-        title="Could not load occurrences"
-        description={query.error.message}
-        action={
-          <Button variant="primary" onClick={() => void query.refetch()}>
-            Try again
-          </Button>
-        }
-      />
-    );
-  }
-  if (items.length === 0) {
-    return (
-      <StateView title="No occurrences" description="They may have been removed by retention." />
-    );
-  }
-  return (
-    <DataTable
-      label="Occurrences"
-      data={items}
-      columns={OCCURRENCE_COLUMNS}
-      getRowId={(o) => o.id}
-      mobileHidden={['route']}
-      footer={
-        query.hasNextPage || query.isFetchNextPageError ? (
-          <div className="flex items-center justify-between gap-3">
-            <span
-              className={`text-xs ${query.isFetchNextPageError ? 'text-accent-ink' : 'text-muted'}`}
-            >
-              {query.isFetchNextPageError
-                ? 'Could not load more.'
-                : `Showing ${items.length} so far`}
-            </span>
-            <Button
-              className="h-8 text-xs"
-              disabled={query.isFetchingNextPage}
-              onClick={() => void query.fetchNextPage()}
-            >
-              {query.isFetchingNextPage ? 'Loading…' : 'Load more'}
-            </Button>
-          </div>
-        ) : undefined
-      }
-    />
-  );
-}
-
 const ACTIONS: Record<IssueStatus, { to: IssueStatus; label: string }[]> = {
   open: [
     { to: 'resolved', label: 'Resolve' },
@@ -184,9 +122,7 @@ export function IssuePage() {
   return (
     <section className="flex h-full min-h-0 flex-col gap-4 overflow-auto">
       <header className="px-4 pt-6">
-        <Link to="/errors" className="text-sm text-muted hover:text-ink">
-          ← Errors
-        </Link>
+        <BackLink to="/errors" label="Errors" />
         {i ? (
           <>
             <h1 className="mt-2 break-words text-xl font-semibold tracking-tight">{i.title}</h1>
@@ -223,10 +159,27 @@ export function IssuePage() {
       <div className="grid grid-cols-2 gap-3 px-4 md:grid-cols-4">
         {i ? (
           <>
-            <Stat label="Occurrences" value={formatNumber(i.count)} alert />
-            <Stat label="Users affected" value={formatNumber(i.usersAffected)} />
-            <Stat label="First seen" value={formatDateTime(i.firstSeen)} />
-            <Stat label="Last seen" value={formatDateTime(i.lastSeen)} />
+            <Stat
+              label="Occurrences"
+              info="How many times this error happened."
+              value={formatNumber(i.count)}
+              alert
+            />
+            <Stat
+              label="Users affected"
+              info="Different people who hit this error."
+              value={formatNumber(i.usersAffected)}
+            />
+            <Stat
+              label="First seen"
+              info="When this error first happened."
+              value={formatDateTime(i.firstSeen)}
+            />
+            <Stat
+              label="Last seen"
+              info="The most recent time it happened."
+              value={formatDateTime(i.lastSeen)}
+            />
           </>
         ) : (
           Array.from({ length: 4 }, (_, n) => <StatSkeleton key={n} />)
@@ -278,7 +231,18 @@ export function IssuePage() {
           <IconPlayerPlay size={18} stroke={2} aria-hidden="true" />
           Sessions where this happened
         </h2>
-        <Occurrences query={occurrences} />
+        <InfiniteTable
+          label="Occurrences"
+          query={occurrences}
+          columns={OCCURRENCE_COLUMNS}
+          getRowId={(o) => o.id}
+          mobileHidden={['route']}
+          idle={{ title: 'Not ready yet' }}
+          empty={{
+            title: 'No occurrences',
+            description: 'They may have been removed by retention.',
+          }}
+        />
       </div>
     </section>
   );

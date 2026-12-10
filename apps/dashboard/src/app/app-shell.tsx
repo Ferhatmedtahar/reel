@@ -19,6 +19,7 @@ import { useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { useLogout } from '../features/auth/api.ts';
 import { RangeSync } from '../features/scope/range-sync.tsx';
+import { AccentSync } from '../features/preferences/accent-sync.tsx';
 import { ThemeSync } from '../features/preferences/theme-sync.tsx';
 import { ThemeToggle } from '../features/preferences/theme-toggle.tsx';
 import { RAIL_MAX, SIDEBAR_MAX, SIDEBAR_MIN, useSidebar } from '../shared/state/sidebar.ts';
@@ -55,7 +56,7 @@ function NavItems({ rail, onNavigate }: { rail: boolean; onNavigate?: () => void
           aria-label={rail ? n.label : undefined}
           onClick={onNavigate}
           className={({ isActive }) =>
-            `flex items-center rounded-lg border-2 text-sm font-semibold transition-colors ${rail ? 'size-10 justify-center self-center' : 'gap-2.5 px-3 py-2'} ${isActive ? 'border-line bg-accent text-on-accent shadow-neo-sm' : 'border-transparent text-muted hover:bg-sunken hover:text-ink'}`
+            `flex items-center rounded-lg border text-sm font-semibold transition-colors ${rail ? 'size-10 justify-center self-center' : 'gap-2.5 px-3 py-2'} ${isActive ? 'border-line bg-accent text-on-accent shadow-neo-sm' : 'border-transparent text-muted hover:bg-sunken hover:text-ink'}`
           }
         >
           <n.icon size={18} stroke={2} aria-hidden="true" className="shrink-0" />
@@ -123,6 +124,7 @@ export function AppShell() {
   return (
     <div className="flex h-dvh flex-col md:flex-row">
       <ThemeSync />
+      <AccentSync />
       <RangeSync />
 
       {/* Phone and small tablet: a slim top bar with a menu that drops down. */}
@@ -164,7 +166,7 @@ export function AppShell() {
         <div className={rail ? 'flex justify-center' : 'px-2'}>
           {rail ? <LogoMark size={28} /> : <Logo />}
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+        <div className="-mx-1 min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-1 py-0.5">
           <NavItems rail={rail} />
         </div>
         <div className="flex flex-col gap-2">

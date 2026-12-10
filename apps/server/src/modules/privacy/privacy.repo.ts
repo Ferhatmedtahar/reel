@@ -42,7 +42,8 @@ const SWEPT_SQL: Record<SweptTable, string> = {
 };
 
 export const PrivacyRepo = defineProvider('PrivacyRepo', (inject) => {
-  const { db } = inject(Db);
+  const handle = inject(Db);
+  const { db } = handle;
 
   return {
     projectExists(projectId: string): boolean {
@@ -368,6 +369,11 @@ export const PrivacyRepo = defineProvider('PrivacyRepo', (inject) => {
         return tx.update(apiTokens).set({ revokedAt: now }).where(isNull(apiTokens.revokedAt)).run()
           .changes;
       });
+    },
+
+    /** After a retention pass the tables changed a lot: refresh the planner's statistics. */
+    optimize(): void {
+      handle.optimize();
     },
 
     insertAudit(row: typeof privacyAudit.$inferInsert): void {

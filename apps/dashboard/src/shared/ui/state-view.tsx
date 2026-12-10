@@ -18,7 +18,7 @@ export function StateView({ title, description, action, tone = 'neutral', icon }
       className="flex h-full min-h-64 flex-col items-center justify-center gap-2 px-6 text-center"
     >
       <span
-        className={`mb-1 flex size-12 items-center justify-center rounded-xl border-2 border-line shadow-neo ${tone === 'error' ? 'bg-accent text-on-accent' : 'bg-accent-soft text-accent-ink'}`}
+        className={`mb-1 flex size-12 items-center justify-center rounded-xl border border-line shadow-neo-sm ${tone === 'error' ? 'bg-accent text-on-accent' : 'bg-accent-soft text-accent-ink'}`}
       >
         <IconCmp size={24} stroke={1.75} aria-hidden="true" />
       </span>

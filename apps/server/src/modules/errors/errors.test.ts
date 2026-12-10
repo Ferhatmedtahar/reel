@@ -11,13 +11,15 @@ import { count } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { override } from '../../core/index.ts';
 import { requests, sessions } from '../../database/schema.ts';
-import { ingest, json, type Harness } from '../../testing/harness.ts';
+import { ingest, ingestServer, json, type Harness } from '../../testing/harness.ts';
 import {
   AlertSenderProvider,
   AlertTiming,
   type AlertPayload,
   type AlertSender,
 } from '../alerts/alert-sender.ts';
+import { AlertsModule } from '../alerts/alerts.module.ts';
+import { AlertsScheduler } from '../alerts/alerts.scheduler.ts';
 import { AlertsService } from '../alerts/alerts.service.ts';
 
 const DAY = 86_400_000;
@@ -295,7 +297,11 @@ describe('errors, issues and alerts', () => {
       }));
       await ingest(h, project.publicKey, { events });
       await settle();
+      expect(sent).toHaveLength(0); // checked on the scheduler tick, not during ingest
+      expect(h.container.inject(AlertsService).checkPending()).toBe(1);
+      await settle();
       expect(sent.map((s) => s.payload.event)).toEqual(['failing_requests', 'failing_requests']);
+      expect(h.container.inject(AlertsService).checkPending()).toBe(0); // nothing new since
       const { db } = h.db();
       expect(db.select({ n: count() }).from(requests).get()?.n).toBe(24);
       expect(db.select().from(requests).all()[0]).toMatchObject({
@@ -303,6 +309,45 @@ describe('errors, issues and alerts', () => {
         method: 'POST',
         route: '/api/orders/:id',
       });
+    });
+  });
+
+  describe('alert scheduler', () => {
+    it('a backend batch of failing requests alerts on the next tick, once per cooldown', async () => {
+      const reqs = Array.from({ length: 22 }, (_, i) => ({
+        type: 'request',
+        method: 'GET',
+        route: '/api/orders',
+        status: i < 15 ? 503 : 200,
+        duration_ms: 40,
+      }));
+      expect((await ingestServer(h, project.secretKey, reqs)).status).toBe(202);
+      await settle();
+      expect(sent).toHaveLength(0);
+      const scheduler = h.container.injectFor(AlertsModule)(AlertsScheduler);
+      scheduler.tick();
+      await settle();
+      expect(sent.map((s) => s.payload.event)).toEqual(['failing_requests', 'failing_requests']);
+      // More failures inside the cooldown: checked again, nothing new is sent.
+      await ingestServer(h, project.secretKey, reqs);
+      scheduler.tick();
+      await settle();
+      expect(sent).toHaveLength(2);
+    });
+
+    it('healthy traffic and quiet projects send nothing', async () => {
+      const ok = Array.from({ length: 30 }, () => ({
+        type: 'request',
+        method: 'GET',
+        route: '/api/ok',
+        status: 200,
+        duration_ms: 5,
+      }));
+      await ingestServer(h, project.secretKey, ok);
+      h.container.injectFor(AlertsModule)(AlertsScheduler).tick();
+      h.container.injectFor(AlertsModule)(AlertsScheduler).tick();
+      await settle();
+      expect(sent).toHaveLength(0);
     });
   });
 

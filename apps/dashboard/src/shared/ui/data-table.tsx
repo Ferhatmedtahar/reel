@@ -17,6 +17,8 @@ interface Props<T extends object> {
   /** Column ids hidden below the `md` breakpoint, so phones keep the few columns that matter. */
   mobileHidden?: string[];
   footer?: ReactNode;
+  /** Makes the whole row open something. Clicks on links and buttons inside the row still do their own thing. */
+  onRowClick?: (row: T) => void;
 }
 
 /** Bordered card table: the one look every small table shares. */
@@ -27,6 +29,7 @@ export function DataTable<T extends object>({
   getRowId,
   mobileHidden = [],
   footer,
+  onRowClick,
 }: Props<T>) {
   const table = useTable({ features, columns, data, getRowId });
   const hide = (id: string) => (mobileHidden.includes(id) ? 'hidden md:table-cell' : '');
@@ -53,7 +56,15 @@ export function DataTable<T extends object>({
             {table.getRowModel().rows.map((row) => (
               <tr
                 key={row.id}
-                className="border-b border-line/15 last:border-b-0 hover:bg-accent-soft/60"
+                onClick={
+                  onRowClick
+                    ? (e) => {
+                        if ((e.target as HTMLElement).closest('a, button')) return;
+                        onRowClick(row.original);
+                      }
+                    : undefined
+                }
+                className={`border-b border-line/15 last:border-b-0 hover:bg-accent-soft/60 ${onRowClick ? 'cursor-pointer' : ''}`}
               >
                 {row.getAllCells().map((cell) => (
                   <td key={cell.id} className={`px-4 py-3 align-middle ${hide(cell.column.id)}`}>
@@ -73,3 +84,7 @@ export function DataTable<T extends object>({
 /** The small "Watch" pill used wherever a row can open a replay. */
 export const WATCH_LINK =
   'inline-flex h-8 items-center gap-1.5 rounded-lg border-2 border-line bg-accent px-2.5 text-xs font-bold text-on-accent shadow-neo-sm transition-[transform,box-shadow] hover:brightness-105 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none';
+
+/** Round arrow button that opens a row's detail page. */
+export const OPEN_LINK =
+  'inline-flex size-8 items-center justify-center rounded-full border-2 border-line bg-raised text-ink shadow-neo-sm transition-[transform,box-shadow,background-color] hover:bg-accent hover:text-on-accent active:translate-x-0.5 active:translate-y-0.5 active:shadow-none';

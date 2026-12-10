@@ -29,6 +29,11 @@ const envSchema = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((v) => v === 'true'),
+  /**
+   * Ingest answers 429 (with Retry-After) while the mean event-loop delay over the last second is above this,
+   * so an overload slows the SDKs down instead of freezing the dashboard. 0 turns it off.
+   */
+  INGEST_SHED_LAG_MS: z.coerce.number().int().min(0).max(60_000).default(500),
   /** Alert channels. A channel with no setting is simply off. */
   ALERT_WEBHOOK_URL: optional(z.url({ error: 'must be a full URL' })),
   TELEGRAM_BOT_TOKEN: optional(z.string().min(1)),

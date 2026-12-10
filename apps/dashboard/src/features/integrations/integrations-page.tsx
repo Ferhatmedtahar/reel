@@ -85,10 +85,7 @@ function Prometheus({ s }: { s: IntegrationsStatus }) {
     `      - targets: ['${url.host}']`,
   ].join('\n');
   return (
-    <Section
-      title="Prometheus"
-      description="Requests, latency, ingest volume, errors, failed requests, storage and process health, in the Prometheus text format."
-    >
+    <Section title="Prometheus">
       {s.metrics.enabled ? (
         <CopyBlock label="prometheus.yml" text={scrape} />
       ) : (
@@ -114,10 +111,7 @@ function Otlp({ s }: { s: IntegrationsStatus }) {
     'OTLP_INCLUDE_USER_ID=false',
   ].join('\n');
   return (
-    <Section
-      title="OpenTelemetry push"
-      description="Sends errors, failed requests and console and server logs as log records, and every metric once a minute, over OTLP/HTTP. Works with Grafana Alloy, Grafana Cloud, the OpenTelemetry Collector and most vendors."
-    >
+    <Section title="OpenTelemetry push">
       {o.enabled ? (
         <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
           {[
@@ -161,10 +155,7 @@ function Otlp({ s }: { s: IntegrationsStatus }) {
 
 function Logs({ s }: { s: IntegrationsStatus }) {
   return (
-    <Section
-      title="Logs for Loki"
-      description="One JSON line per request on stdout, with the route, status, duration and the trace id from the browser SDK. Any log shipper can collect it from the container."
-    >
+    <Section title="Logs for Loki">
       <CopyBlock
         label="LogQL: failing requests"
         text={`{container="${s.serviceName}"} | json | status >= 500`}
@@ -179,10 +170,7 @@ function Logs({ s }: { s: IntegrationsStatus }) {
 
 function Grafana() {
   return (
-    <Section
-      title="Grafana"
-      description="A ready dashboard and a local Prometheus, Loki, Alloy and Grafana stack live in the repository, under examples/observability."
-    >
+    <Section title="Grafana">
       <CopyBlock label="Try it locally" text="cd examples/observability && docker compose up -d" />
     </Section>
   );
@@ -193,11 +181,7 @@ export function IntegrationsPage() {
   const status = useIntegrations();
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 overflow-auto px-4 pb-6 pt-6">
-      <PageHeader
-        icon={IconPlugConnected}
-        title="Integrations"
-        description="Everything stays viewable here. These send the same data, and this app's own health, to the tools you already use. Settings live in environment variables."
-      />
+      <PageHeader icon={IconPlugConnected} title="Integrations" />
       {status.isPending ? (
         <div
           role="status"

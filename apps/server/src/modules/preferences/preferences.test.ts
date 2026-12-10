@@ -29,6 +29,13 @@ describe('preferences', () => {
     });
   });
 
+  it('saves the brand accent and rejects an unknown one', async () => {
+    expect((await h.put('/api/preferences/accent', { value: 'green' })).status).toBe(200);
+    expect(await json(await h.get('/api/preferences'))).toEqual({ accent: 'green' });
+    expect((await h.put('/api/preferences/accent', { value: 'magenta' })).status).toBe(400);
+    expect(await json(await h.get('/api/preferences'))).toEqual({ accent: 'green' });
+  });
+
   it('overwrites instead of duplicating', async () => {
     await h.put('/api/preferences/theme', { value: 'dark' });
     await h.put('/api/preferences/theme', { value: 'light' });

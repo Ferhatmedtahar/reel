@@ -35,22 +35,49 @@ function Totals({ data }: { data: Overview | null }) {
     label: string,
     icon: Icon,
     value: number | undefined,
+    info: string,
     extra?: { alert?: boolean },
   ) =>
     t ? (
-      <Stat label={label} icon={icon} value={formatNumber(value ?? 0)} {...extra} />
+      <Stat label={label} icon={icon} info={info} value={formatNumber(value ?? 0)} {...extra} />
     ) : (
       <StatSkeleton />
     );
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-      {cell('Users', IconUsers, t?.users)}
-      {cell('Sessions', IconPlayerPlay, t?.sessions)}
-      {cell('Pageviews', IconEye, t?.pageviews)}
-      {cell('Requests', IconServer, t?.requests)}
-      {cell('Errors', IconAlertOctagon, t?.errors, { alert: (t?.errors ?? 0) > 0 })}
+      {cell(
+        'Users',
+        IconUsers,
+        t?.users,
+        'Unique visitors in this range. One person on two devices counts twice unless identified.',
+      )}
+      {cell(
+        'Sessions',
+        IconPlayerPlay,
+        t?.sessions,
+        'Visits. A session ends after 30 minutes without activity.',
+      )}
+      {cell(
+        'Pageviews',
+        IconEye,
+        t?.pageviews,
+        'Pages opened, including route changes in single-page apps.',
+      )}
+      {cell('Requests', IconServer, t?.requests, "Fetch and XHR calls made by visitors' browsers.")}
+      {cell(
+        'Errors',
+        IconAlertOctagon,
+        t?.errors,
+        'Errors thrown in the browser or reported by your server.',
+        { alert: (t?.errors ?? 0) > 0 },
+      )}
       {t ? (
-        <Stat label="Avg session" icon={IconClock} value={formatDuration(t.avgSessionMs)} />
+        <Stat
+          label="Avg session"
+          icon={IconClock}
+          info="Average time from the first to the last event of a visit."
+          value={formatDuration(t.avgSessionMs)}
+        />
       ) : (
         <StatSkeleton />
       )}
@@ -99,11 +126,7 @@ function Chart({ data, range }: { data: Overview; range: Range }) {
 export function OverviewPage() {
   const range = useScope((s) => s.range);
   return (
-    <AnalyticsPage
-      icon={IconChartBar}
-      title="Overview"
-      description="Who visited, and what they did, for the selected range."
-    >
+    <AnalyticsPage icon={IconChartBar} title="Overview">
       {(project) => (
         <OverviewBody projectId={project.id} publicKey={project.publicKey} range={range} />
       )}

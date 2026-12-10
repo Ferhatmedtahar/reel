@@ -127,8 +127,7 @@ export const IngestService = defineProvider('IngestService', (inject) => {
             props: e.props,
           })),
         );
-        if (result.inserted.some((e) => e.type === 'request'))
-          alerts.evaluateFailingRequests(project);
+        if (result.inserted.some((e) => e.type === 'request')) alerts.requestsArrived(project);
       } catch (e) {
         logger.error({ err: e }, 'could not process errors for a batch');
       }

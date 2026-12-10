@@ -1,0 +1,1 @@
+CREATE INDEX `events_project_type_ts_idx` ON `events` (`project_id`,`type`,`ts`,`route`,`visitor_id`,`session_id`,`id`);

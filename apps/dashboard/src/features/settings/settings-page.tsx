@@ -1,12 +1,13 @@
-import { Switch } from '@base-ui/react/switch';
-import { IconBell, IconDatabase, IconFilter, IconSettings } from '@tabler/icons-react';
+import { IconBell, IconDatabase, IconFilter, IconPalette, IconSettings } from '@tabler/icons-react';
 import type { SettingGroup, SettingKey, SettingView } from '@app/shared';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
+import { Switch } from '../../shared/ui/switch.tsx';
 import { Button } from '../../shared/ui/button.tsx';
 import { PageHeader } from '../../shared/ui/page-header.tsx';
 import { Section } from '../../shared/ui/section.tsx';
 import { StateView } from '../../shared/ui/state-view.tsx';
+import { AccentPicker } from './accent-picker.tsx';
 import { useSaveSetting, useSettings } from './api.ts';
 
 const COPY: Record<SettingKey, { label: string; hint: string; placeholder?: string }> = {
@@ -39,23 +40,20 @@ const COPY: Record<SettingKey, { label: string; hint: string; placeholder?: stri
   },
 };
 
-const GROUPS: { id: SettingGroup; title: string; description: string; icon: typeof IconBell }[] = [
+const GROUPS: { id: SettingGroup; title: string; icon: typeof IconBell }[] = [
   {
     id: 'alerts',
     title: 'Alert channels',
-    description: 'Where alerts are delivered. Rules live on the Alerts page.',
     icon: IconBell,
   },
   {
     id: 'retention',
     title: 'Data retention',
-    description: 'How long data is kept. Applies at the next daily cleanup.',
     icon: IconDatabase,
   },
   {
     id: 'ingest',
     title: 'Recording',
-    description: 'What the server accepts from your sites.',
     icon: IconFilter,
   },
 ];
@@ -82,15 +80,12 @@ function BooleanRow({ s }: { s: SettingView }) {
     <li className="flex flex-col gap-1 rounded-lg bg-surface px-3 py-3">
       <div className="flex items-center justify-between gap-3">
         <span className="text-sm font-medium">{copy.label}</span>
-        <Switch.Root
+        <Switch
           aria-label={copy.label}
           checked={s.value === true}
           disabled={s.locked || save.isPending}
           onCheckedChange={(v) => save.mutate({ key: s.key, value: v })}
-          className="relative h-6 w-11 rounded-full border-2 border-line bg-sunken data-[checked]:bg-accent data-[disabled]:opacity-50"
-        >
-          <Switch.Thumb className="block size-4 translate-x-0.5 rounded-full border-2 border-line bg-raised transition-transform data-[checked]:translate-x-5" />
-        </Switch.Root>
+        />
       </div>
       <p className="text-xs text-muted">{copy.hint}</p>
       <Source s={s} />
@@ -191,11 +186,10 @@ export function SettingsPage() {
   const settings = useSettings();
   return (
     <div className="flex flex-col gap-5 p-4 pb-10">
-      <PageHeader
-        icon={IconSettings}
-        title="Settings"
-        description="Change how the server behaves without a restart. A value set by an environment variable is locked here."
-      />
+      <PageHeader icon={IconSettings} title="Settings" />
+      <Section icon={IconPalette} title="Appearance">
+        <AccentPicker />
+      </Section>
       {settings.isPending ? (
         <div
           role="status"
@@ -219,7 +213,7 @@ export function SettingsPage() {
         />
       ) : (
         GROUPS.map((g) => (
-          <Section key={g.id} title={g.title} description={g.description} icon={g.icon}>
+          <Section key={g.id} title={g.title} icon={g.icon}>
             <ul className="flex flex-col gap-3">
               {settings.data.items
                 .filter((s) => s.group === g.id)

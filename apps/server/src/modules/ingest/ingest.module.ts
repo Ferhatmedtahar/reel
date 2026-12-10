@@ -14,6 +14,7 @@ import {
   IngestOriginGuard,
   ProjectKeyGuard,
 } from './ingest.guard.ts';
+import { IngestPressureGuard, IngestPressureProvider } from './ingest.pressure.ts';
 import { IngestRepo } from './ingest.repo.ts';
 import { IngestService } from './ingest.service.ts';
 import { IngestSignals } from './ingest.signals.ts';
@@ -37,6 +38,8 @@ export const IngestModule = defineModule({
     SettingsModule,
   ],
   providers: [
+    IngestPressureProvider,
+    IngestPressureGuard,
     IngestRepo,
     IngestService,
     IngestSignals,

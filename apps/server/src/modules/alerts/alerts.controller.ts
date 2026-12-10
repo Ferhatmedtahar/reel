@@ -7,6 +7,7 @@ import {
 } from '@app/shared';
 import { defineController } from '../../core/index.ts';
 import { AuthGuard, CsrfGuard } from '../auth/auth.guard.ts';
+import { AlertsScheduler } from './alerts.scheduler.ts';
 import { AlertsService } from './alerts.service.ts';
 
 export const AlertsController = defineController(
@@ -14,6 +15,7 @@ export const AlertsController = defineController(
   { guards: [AuthGuard, CsrfGuard] },
   ({ inject, route }) => {
     const alerts = inject(AlertsService);
+    inject(AlertsScheduler); // starts the timer at boot
     return [
       route.get('/channels', () => alerts.channels()),
       route.get(

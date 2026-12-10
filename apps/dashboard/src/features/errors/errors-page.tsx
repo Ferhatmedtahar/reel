@@ -108,11 +108,7 @@ function Body({ projectId }: { projectId: string }) {
 
 export function ErrorsPage() {
   return (
-    <AnalyticsPage
-      icon={IconAlertOctagon}
-      title="Errors"
-      description="Problems visitors ran into, grouped by cause."
-    >
+    <AnalyticsPage icon={IconAlertOctagon} title="Errors">
       {(project) => <Body projectId={project.id} />}
     </AnalyticsPage>
   );

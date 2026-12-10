@@ -179,11 +179,7 @@ function Body({ projectId }: { projectId: string }) {
 
 export function HeatmapsPage() {
   return (
-    <AnalyticsPage
-      icon={IconFlame}
-      title="Heatmaps"
-      description="Where people click, move and how far they scroll, per page and screen size."
-    >
+    <AnalyticsPage icon={IconFlame} title="Heatmaps">
       {(project) => <Body projectId={project.id} />}
     </AnalyticsPage>
   );

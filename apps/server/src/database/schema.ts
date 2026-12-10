@@ -170,6 +170,17 @@ export const events = sqliteTable(
     index('events_project_ts_idx').on(t.projectId, t.ts),
     index('events_session_ts_idx').on(t.sessionId, t.ts),
     index('events_route_ts_idx').on(t.projectId, t.route, t.ts),
+    // Analytics read by type: counts, route stats, flow. Covering (route, visitor, session, id) so those
+    // queries never touch the table. Measured in docs/plans/013-m9-hardening.md.
+    index('events_project_type_ts_idx').on(
+      t.projectId,
+      t.type,
+      t.ts,
+      t.route,
+      t.visitorId,
+      t.sessionId,
+      t.id,
+    ),
   ],
 );
 

@@ -1,6 +1,7 @@
 import type { EraseResult, SessionSummary } from '@app/shared';
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { IconArrowRight } from '@tabler/icons-react';
+import { Link, useNavigate, useParams } from 'react-router';
 import {
   formatDateTime,
   formatDuration,
@@ -8,8 +9,11 @@ import {
   isoUtc,
   personName,
 } from '../../shared/format.ts';
+import { BackLink } from '../../shared/ui/back-link.tsx';
 import { Button } from '../../shared/ui/button.tsx';
-import { DataList } from '../../shared/ui/data-list.tsx';
+import { columnsFor, OPEN_LINK } from '../../shared/ui/data-table.tsx';
+import { InfiniteTable } from '../../shared/ui/infinite-table.tsx';
+import { SessionPreview } from '../sessions/replay-preview.tsx';
 import { Stat, StatSkeleton } from '../../shared/ui/stat.tsx';
 import { StateView } from '../../shared/ui/state-view.tsx';
 import { useScope } from '../../shared/state/scope.ts';
@@ -17,44 +21,89 @@ import { useUser, useUserSessions } from './api.ts';
 import { ErasePerson } from '../privacy/erase-person.tsx';
 import { useAnonymize } from '../privacy/api.ts';
 
-const COLUMNS =
-  'grid items-center gap-4 px-4 grid-cols-[1fr_5rem] md:grid-cols-[11rem_1fr_6rem_5rem_5rem]';
+const col = columnsFor<SessionSummary>();
+const sessionHref = (id: string) => `/sessions/${encodeURIComponent(id)}`;
 
-function SessionRow({ s }: { s: SessionSummary }) {
-  const device = [s.browser, s.os].filter(Boolean).join(' on ');
-  return (
-    <Link
-      to={`/sessions/${encodeURIComponent(s.id)}`}
-      className={`${COLUMNS} h-full hover:bg-sunken`}
-    >
-      <time className="text-sm" dateTime={isoUtc(s.startedAt)} title={isoUtc(s.startedAt)}>
-        {formatDateTime(s.startedAt)}
-      </time>
-      <span className="hidden min-w-0 md:block">
-        <span className="block truncate text-sm">
-          {s.entryRoute ?? '-'}
-          {s.exitRoute && s.exitRoute !== s.entryRoute ? ` → ${s.exitRoute}` : ''}
-        </span>
-        <span className="block truncate text-xs text-muted">{device || s.device || ''}</span>
-      </span>
-      <span className="hidden text-right text-sm tabular-nums md:block">
-        {formatDuration(s.durationMs)}
-      </span>
-      <span className="text-right text-sm tabular-nums">{formatNumber(s.pageviews)}</span>
-      <span
-        className={`hidden text-right text-sm tabular-nums md:block ${s.errors > 0 ? 'text-accent-ink' : 'text-muted'}`}
+const SESSION_COLUMNS = col.columns([
+  col.display({
+    id: 'preview',
+    header: () => <span className="sr-only">Preview</span>,
+    cell: (c) => <SessionPreview sessionId={c.row.original.id} />,
+  }),
+  col.accessor('startedAt', {
+    id: 'started',
+    header: 'Started',
+    cell: (c) => (
+      <time
+        className="whitespace-nowrap"
+        dateTime={isoUtc(c.getValue())}
+        title={isoUtc(c.getValue())}
       >
-        {formatNumber(s.errors)}
+        {formatDateTime(c.getValue())}
+      </time>
+    ),
+  }),
+  col.display({
+    id: 'route',
+    header: 'Route',
+    cell: (c) => {
+      const s = c.row.original;
+      const device = [s.browser, s.os].filter(Boolean).join(' on ');
+      return (
+        <span className="block min-w-0 max-w-72">
+          <span className="block truncate">
+            {s.entryRoute ?? '-'}
+            {s.exitRoute && s.exitRoute !== s.entryRoute ? ` → ${s.exitRoute}` : ''}
+          </span>
+          <span className="block truncate text-xs text-muted">{device || s.device || ''}</span>
+        </span>
+      );
+    },
+  }),
+  col.accessor('durationMs', {
+    id: 'duration',
+    header: 'Duration',
+    cell: (c) => <span className="tabular-nums">{formatDuration(c.getValue())}</span>,
+  }),
+  col.accessor('pageviews', {
+    id: 'pageviews',
+    header: 'Pageviews',
+    cell: (c) => <span className="tabular-nums">{formatNumber(c.getValue())}</span>,
+  }),
+  col.accessor('errors', {
+    id: 'errors',
+    header: 'Errors',
+    cell: (c) => (
+      <span
+        className={`tabular-nums ${c.getValue() > 0 ? 'font-bold text-accent-ink' : 'text-muted'}`}
+      >
+        {formatNumber(c.getValue())}
       </span>
-    </Link>
-  );
-}
+    ),
+  }),
+  col.display({
+    id: 'action',
+    header: () => <span className="sr-only">Open</span>,
+    cell: (c) => (
+      <span className="flex justify-end">
+        <Link
+          to={sessionHref(c.row.original.id)}
+          className={OPEN_LINK}
+          aria-label={`Open the session from ${formatDateTime(c.row.original.startedAt)}`}
+        >
+          <IconArrowRight size={16} stroke={2.5} aria-hidden="true" />
+        </Link>
+      </span>
+    ),
+  }),
+]);
 
 export function UserPage() {
   const anonymize = useAnonymize();
   const { projectId } = useScope();
   const [erased, setErased] = useState<EraseResult | null>(null);
   const { id = '' } = useParams();
+  const navigate = useNavigate();
   const user = useUser(id);
   const sessions = useUserSessions(id);
 
@@ -103,11 +152,9 @@ export function UserPage() {
 
   const u = user.data;
   return (
-    <section className="flex h-full min-h-0 flex-col gap-4">
+    <section className="flex h-full min-h-0 flex-col gap-4 overflow-auto">
       <header className="px-4 pt-6">
-        <Link to="/users" className="text-sm text-muted hover:text-ink">
-          ← Users
-        </Link>
+        <BackLink to="/users" label="Users" />
         {u ? (
           <>
             <h1 className="mt-2 truncate text-xl font-semibold tracking-tight">
@@ -140,9 +187,18 @@ export function UserPage() {
       <div className="grid grid-cols-2 gap-3 px-4 md:grid-cols-4">
         {u ? (
           <>
-            <Stat label="Sessions" value={formatNumber(u.sessions)} />
-            <Stat label="Pageviews" value={formatNumber(u.pageviews)} />
-            <Stat label="Errors" value={formatNumber(u.errors)} alert={u.errors > 0} />
+            <Stat label="Sessions" info="Visits by this person." value={formatNumber(u.sessions)} />
+            <Stat
+              label="Pageviews"
+              info="Pages this person opened, across all visits."
+              value={formatNumber(u.pageviews)}
+            />
+            <Stat
+              label="Errors"
+              info="Errors this person ran into."
+              value={formatNumber(u.errors)}
+              alert={u.errors > 0}
+            />
             <div className="min-h-24 rounded-xl border-2 border-line bg-raised shadow-neo p-4">
               <span className="text-xs font-medium text-muted">Top routes</span>
               {u.topRoutes.length === 0 ? (
@@ -164,27 +220,18 @@ export function UserPage() {
         )}
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col">
-        <div
-          className={`${COLUMNS} h-8 shrink-0 text-xs font-medium text-muted`}
-          aria-hidden="true"
-        >
-          <span>Started</span>
-          <span className="hidden md:block">Route</span>
-          <span className="hidden text-right md:block">Duration</span>
-          <span className="text-right">Pageviews</span>
-          <span className="hidden text-right md:block">Errors</span>
-        </div>
-        <div className="min-h-0 flex-1">
-          <DataList
-            label="Sessions"
-            query={sessions}
-            getKey={(s: SessionSummary) => s.id}
-            renderRow={(s: SessionSummary) => <SessionRow s={s} />}
-            idle={{ title: 'Not ready yet' }}
-            empty={{ title: 'No sessions', description: 'This person has no recorded sessions.' }}
-          />
-        </div>
+      <div className="flex flex-col gap-3 px-4 pb-8">
+        <h2 className="text-base font-bold">Sessions</h2>
+        <InfiniteTable
+          label="Sessions"
+          query={sessions}
+          columns={SESSION_COLUMNS}
+          getRowId={(s) => s.id}
+          mobileHidden={['preview', 'route', 'duration']}
+          onRowClick={(s) => void navigate(sessionHref(s.id))}
+          idle={{ title: 'Not ready yet' }}
+          empty={{ title: 'No sessions', description: 'This person has no recorded sessions.' }}
+        />
       </div>
     </section>
   );

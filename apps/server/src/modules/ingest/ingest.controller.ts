@@ -8,6 +8,7 @@ import {
   IngestOriginGuard,
   ProjectKeyGuard,
 } from './ingest.guard.ts';
+import { IngestPressureGuard } from './ingest.pressure.ts';
 import { IngestService } from './ingest.service.ts';
 import { NoBrowserGuard, SecretKeyGuard, ServerKeyRateLimitGuard } from './server.guard.ts';
 import { ServerIngestService } from './server-ingest.service.ts';
@@ -42,6 +43,7 @@ export const IngestController = defineController('/v1', {}, ({ inject, route }) 
       },
       {
         guards: [
+          IngestPressureGuard,
           IngestIpRateLimitGuard,
           ProjectKeyGuard,
           IngestOriginGuard,
@@ -58,7 +60,7 @@ export const IngestController = defineController('/v1', {}, ({ inject, route }) 
         serverIngest.record(project, batch);
         return http.body(null, 202);
       },
-      { guards: [NoBrowserGuard, SecretKeyGuard, ServerKeyRateLimitGuard] },
+      { guards: [IngestPressureGuard, NoBrowserGuard, SecretKeyGuard, ServerKeyRateLimitGuard] },
     ),
   ];
 });

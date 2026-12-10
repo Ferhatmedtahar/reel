@@ -1,24 +1,17 @@
 import { IconPlayerPlay } from '@tabler/icons-react';
-import type { SessionListItem } from '@app/shared';
+import { SESSION_FLAGS } from '@app/shared';
 import { Toggle } from '@base-ui/react/toggle';
 import { ToggleGroup } from '@base-ui/react/toggle-group';
-import { useState } from 'react';
-import { Link } from 'react-router';
-import {
-  formatDateTime,
-  formatDuration,
-  formatNumber,
-  FLAG_LABELS,
-  isoUtc,
-  personName,
-} from '../../shared/format.ts';
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router';
+import { FLAG_LABELS } from '../../shared/format.ts';
 import { useScope } from '../../shared/state/scope.ts';
+import { InfiniteTable } from '../../shared/ui/infinite-table.tsx';
 import { Select } from '../../shared/ui/select.tsx';
-import { DataList } from '../../shared/ui/data-list.tsx';
-import { AnalyticsPage } from '../scope/analytics-page.tsx';
-import { SESSION_FLAGS } from '@app/shared';
-import { useSessions, type FlagFilter, type SessionFilter } from './api.ts';
 import { useAnonymize } from '../privacy/api.ts';
+import { AnalyticsPage } from '../scope/analytics-page.tsx';
+import { useSessions, type FlagFilter, type SessionFilter } from './api.ts';
+import { sessionColumns, sessionHref } from './session-columns.tsx';
 
 const FILTERS: { id: SessionFilter; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -31,50 +24,14 @@ const FLAG_OPTIONS: { value: FlagFilter; label: string }[] = [
   ...SESSION_FLAGS.map((f) => ({ value: f, label: FLAG_LABELS[f] ?? f })),
 ];
 
-const COLUMNS =
-  'grid items-center gap-4 px-4 grid-cols-[1fr_4rem] md:grid-cols-[11rem_1fr_6rem_4rem_6rem]';
-
-function SessionRow({ s }: { s: SessionListItem }) {
-  const anonymize = useAnonymize();
-  return (
-    <Link
-      to={`/sessions/${encodeURIComponent(s.id)}`}
-      className={`${COLUMNS} h-full hover:bg-sunken`}
-    >
-      <time className="text-sm" dateTime={isoUtc(s.startedAt)} title={isoUtc(s.startedAt)}>
-        {formatDateTime(s.startedAt)}
-      </time>
-      <span className="hidden min-w-0 md:block">
-        <span className="block truncate text-sm font-medium">{personName(s, anonymize)}</span>
-        <span className="block truncate text-xs text-muted">
-          {s.entryRoute ?? '-'} · {[s.browser, s.device].filter(Boolean).join(' · ')}
-        </span>
-        {s.flags.length > 0 ? (
-          <span className="block truncate text-xs text-accent-ink">
-            {s.flags.map((f) => FLAG_LABELS[f] ?? f).join(' · ')}
-          </span>
-        ) : null}
-      </span>
-      <span className="hidden text-right text-sm tabular-nums md:block">
-        {formatDuration(s.durationMs)}
-      </span>
-      <span
-        className={`text-right text-sm tabular-nums ${s.errors > 0 ? 'text-accent-ink' : 'text-muted'}`}
-      >
-        {formatNumber(s.errors)}
-      </span>
-      <span className="hidden text-right text-xs text-muted md:block">
-        {s.hasReplay ? 'Recorded' : 'No recording'}
-      </span>
-    </Link>
-  );
-}
-
 function Body({ projectId }: { projectId: string }) {
   const range = useScope((s) => s.range);
   const [filter, setFilter] = useState<SessionFilter>('all');
   const [flag, setFlag] = useState<FlagFilter>('');
   const query = useSessions(projectId, range, filter, flag);
+  const anonymize = useAnonymize();
+  const navigate = useNavigate();
+  const columns = useMemo(() => sessionColumns(anonymize), [anonymize]);
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex flex-wrap items-center gap-3 px-4 pb-3">
@@ -102,19 +59,14 @@ function Body({ projectId }: { projectId: string }) {
           <Select label="Pattern" value={flag} options={FLAG_OPTIONS} onValueChange={setFlag} />
         </div>
       </div>
-      <div className={`${COLUMNS} h-8 shrink-0 text-xs font-medium text-muted`} aria-hidden="true">
-        <span>Started</span>
-        <span className="hidden md:block">Visitor</span>
-        <span className="hidden text-right md:block">Duration</span>
-        <span className="text-right">Errors</span>
-        <span className="hidden text-right md:block">Recording</span>
-      </div>
-      <div className="min-h-0 flex-1">
-        <DataList
+      <div className="min-h-0 flex-1 overflow-auto px-4 pb-8">
+        <InfiniteTable
           label="Sessions"
           query={query}
-          getKey={(s: SessionListItem) => s.id}
-          renderRow={(s: SessionListItem) => <SessionRow s={s} />}
+          columns={columns}
+          getRowId={(s) => s.id}
+          mobileHidden={['preview', 'duration']}
+          onRowClick={(s) => void navigate(sessionHref(s.id))}
           idle={{ title: 'Pick a project' }}
           empty={{
             title: filter === 'all' ? 'No sessions yet' : 'No sessions match',
@@ -131,11 +83,7 @@ function Body({ projectId }: { projectId: string }) {
 
 export function SessionsPage() {
   return (
-    <AnalyticsPage
-      icon={IconPlayerPlay}
-      title="Sessions"
-      description="Every visit, newest first. Open one to watch it."
-    >
+    <AnalyticsPage icon={IconPlayerPlay} title="Sessions">
       {(project) => <Body projectId={project.id} />}
     </AnalyticsPage>
   );

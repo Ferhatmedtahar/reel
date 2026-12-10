@@ -80,7 +80,7 @@ export const ServerIngestService = defineProvider('ServerIngestService', (inject
       try {
         signals.serverBatch(project.id, fresh);
         errors.record(project, failures);
-        if (reqs.length > 0) alerts.evaluateFailingRequests(project);
+        if (reqs.length > 0) alerts.requestsArrived(project);
       } catch (err) {
         logger.error({ err }, 'could not process a server batch');
       }

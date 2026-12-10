@@ -1,4 +1,3 @@
-import { Switch } from '@base-ui/react/switch';
 import { IconBell } from '@tabler/icons-react';
 import {
   ALERT_TYPES,
@@ -11,6 +10,7 @@ import {
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { formatDateTime } from '../../shared/format.ts';
+import { Switch } from '../../shared/ui/switch.tsx';
 import { Button } from '../../shared/ui/button.tsx';
 import { Section } from '../../shared/ui/section.tsx';
 import { StateView } from '../../shared/ui/state-view.tsx';
@@ -23,14 +23,11 @@ import {
   useUpdateRule,
 } from './api.ts';
 
-const TYPE_INFO: Record<AlertType, { title: string; description: string }> = {
-  new_issue: { title: 'New issue', description: 'An error shows up for the first time.' },
-  regression: { title: 'Regression', description: 'An issue you resolved comes back.' },
-  spike: { title: 'Spike', description: 'One issue repeats many times in a short window.' },
-  failing_requests: {
-    title: 'Failing requests',
-    description: 'Too many browser requests fail within a window.',
-  },
+const TYPE_INFO: Record<AlertType, { title: string }> = {
+  new_issue: { title: 'New issue' },
+  regression: { title: 'Regression' },
+  spike: { title: 'Spike' },
+  failing_requests: { title: 'Failing requests' },
 };
 
 const FIELDS: Record<AlertType, { key: string; label: string; unit: string }[]> = {
@@ -141,15 +138,12 @@ function RuleRow({ rule, projectId }: { rule: AlertRule; projectId: string }) {
     <li className="flex flex-col gap-3 rounded-lg bg-surface px-3 py-3">
       <div className="flex items-center justify-between gap-3">
         <span className="text-sm font-medium">{CHANNEL_LABEL[rule.channel]}</span>
-        <Switch.Root
+        <Switch
           aria-label={`${TYPE_INFO[rule.type].title} to ${CHANNEL_LABEL[rule.channel]}`}
           checked={rule.enabled}
           disabled={update.isPending}
           onCheckedChange={(enabled) => update.mutate({ id: rule.id, body: { enabled } })}
-          className="relative h-6 w-11 rounded-full border-2 border-line bg-sunken data-[checked]:bg-accent"
-        >
-          <Switch.Thumb className="block size-4 translate-x-0.5 rounded-full border-2 border-line bg-raised transition-transform data-[checked]:translate-x-5" />
-        </Switch.Root>
+        />
       </div>
       <form
         className="flex flex-wrap items-end gap-3"
@@ -218,11 +212,7 @@ function Rules({ project }: { project: Project }) {
       {ALERT_TYPES.map((type) => {
         const items = rules.data.items.filter((r) => r.type === type);
         return (
-          <Section
-            key={type}
-            title={TYPE_INFO[type].title}
-            description={TYPE_INFO[type].description}
-          >
+          <Section key={type} title={TYPE_INFO[type].title}>
             <ul className="flex flex-col gap-2">
               {items.map((r) => (
                 <RuleRow
@@ -249,7 +239,7 @@ const STATUS_LABEL: Record<AlertDelivery['status'], string> = {
 function Deliveries({ project }: { project: Project }) {
   const d = useDeliveries(project.id);
   return (
-    <Section title="Recent alerts" description="The last 20 alerts, newest first.">
+    <Section title="Recent alerts">
       {d.isPending ? (
         <div
           className="h-24 animate-pulse rounded-lg bg-surface"
@@ -297,14 +287,10 @@ function Deliveries({ project }: { project: Project }) {
 
 export function AlertsPage() {
   return (
-    <AnalyticsPage
-      title="Alerts"
-      description="Get told when errors appear, repeat or requests start failing."
-      icon={IconBell}
-    >
+    <AnalyticsPage title="Alerts" icon={IconBell}>
       {(project) => (
         <div className="flex h-full flex-col gap-4 overflow-auto px-4 pb-8">
-          <Section title="Channels" description="Where alerts go. Set channels up in Settings.">
+          <Section title="Channels">
             <ChannelStatus />
           </Section>
           <Rules project={project} />

@@ -12,6 +12,12 @@ export type AppDb = BetterSQLite3Database<typeof schema>;
 export interface DatabaseHandle {
   db: AppDb;
   sqlite: Sqlite;
+  /**
+   * Refreshes the query planner's statistics (SQLite's recommended `PRAGMA optimize`). Cheap: it only
+   * analyzes what changed and is capped by `analysis_limit`. Without it the planner can pick the wrong
+   * events index and scan every row in a range.
+   */
+  optimize(): void;
   /** Called by the container on graceful shutdown. */
   onShutdown(): void;
 }
@@ -32,10 +38,16 @@ export const Db = defineProvider<DatabaseHandle>('Db', (inject) => {
     sqlite,
     findMigrationsDir(),
   );
+  sqlite.pragma('analysis_limit = 400');
+  // 0x10002: also analyze tables that have never been analyzed, which a fresh or upgraded database needs.
+  sqlite.pragma('optimize = 0x10002');
 
   return {
     db,
     sqlite,
+    optimize() {
+      sqlite.pragma('optimize');
+    },
     onShutdown() {
       sqlite.close();
     },
