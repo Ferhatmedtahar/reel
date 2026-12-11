@@ -51,7 +51,7 @@ export function ProjectGate({ children }: { children: (project: Project) => Reac
         action={
           <Link
             to="/projects"
-            className="inline-flex h-9 items-center rounded-lg bg-accent px-3.5 text-sm font-medium text-on-accent"
+            className="btn btn-primary inline-flex h-9 items-center rounded-lg border px-3.5 text-sm font-medium"
           >
             Go to projects
           </Link>

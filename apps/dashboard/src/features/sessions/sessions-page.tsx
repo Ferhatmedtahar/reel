@@ -42,13 +42,13 @@ function Body({ projectId }: { projectId: string }) {
             const next = v[0] as SessionFilter | undefined;
             if (next) setFilter(next);
           }}
-          className="flex w-fit gap-1 rounded-lg border-2 border-line bg-raised p-1"
+          className="flex w-fit gap-1 rounded-lg border border-line bg-raised p-1"
         >
           {FILTERS.map((f) => (
             <Toggle
               key={f.id}
               value={f.id}
-              className="h-7 rounded-md px-2.5 text-xs font-medium text-muted hover:text-ink data-[pressed]:bg-accent data-[pressed]:text-on-accent"
+              className="h-7 rounded-md px-2.5 text-xs font-medium text-muted hover:text-ink data-[pressed]:bg-raised data-[pressed]:text-accent-ink data-[pressed]:shadow-[0_0_0_1px_var(--line-strong)]"
             >
               {f.label}
             </Toggle>

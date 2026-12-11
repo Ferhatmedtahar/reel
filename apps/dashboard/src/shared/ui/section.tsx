@@ -14,15 +14,15 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border-2 border-line bg-raised p-5 shadow-neo">
+    <section className="flex flex-col gap-4 rounded-xl border border-line bg-raised p-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           {IconCmp ? (
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-line bg-accent-soft text-accent-ink">
-              <IconCmp size={18} stroke={2} aria-hidden="true" />
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-line bg-sunken text-muted">
+              <IconCmp size={16} stroke={1.75} aria-hidden="true" />
             </span>
           ) : null}
-          <h2 className="text-base font-bold">{title}</h2>
+          <h2 className="text-sm font-semibold">{title}</h2>
         </div>
         {action}
       </header>

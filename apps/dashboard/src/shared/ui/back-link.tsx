@@ -17,9 +17,9 @@ export function BackLink({ to, label }: { to: string; label: string }) {
         e.preventDefault();
         void navigate(-1);
       }}
-      className="inline-flex h-8 w-fit items-center gap-1.5 rounded-lg border-2 border-line bg-raised px-2.5 text-xs font-semibold text-ink shadow-neo-sm transition-[transform,box-shadow,background-color] hover:bg-sunken active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
+      className="inline-flex h-8 w-fit items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-muted transition-colors hover:bg-sunken hover:text-ink"
     >
-      <IconArrowLeft size={14} stroke={2.5} aria-hidden="true" />
+      <IconArrowLeft size={14} stroke={2} aria-hidden="true" />
       {hasHistory ? 'Back' : label}
     </Link>
   );

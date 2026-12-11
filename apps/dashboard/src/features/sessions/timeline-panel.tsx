@@ -77,7 +77,7 @@ export function TimelinePanel({
         description={error}
         action={
           <button
-            className="rounded-lg border-2 border-line bg-raised px-3 py-2 text-sm font-semibold shadow-neo-sm"
+            className="btn btn-quiet rounded-lg border px-3 py-2 text-sm font-medium"
             onClick={onRetry}
           >
             Try again

@@ -16,20 +16,20 @@ export function Stat({ label, value, alert, hint, icon: IconCmp, info }: Props) 
   const card = (
     <div
       tabIndex={info ? 0 : undefined}
-      className={`flex min-h-24 flex-col justify-between gap-1 rounded-xl border-2 border-line bg-raised p-4 shadow-neo transition-[transform,box-shadow] ${info ? 'cursor-help hover:-translate-x-px hover:-translate-y-px hover:shadow-[4px_4px_0_0_var(--shadow-color)]' : ''}`}
+      className={`flex min-h-24 flex-col justify-between gap-1 rounded-xl border border-line bg-raised p-4 transition-colors ${info ? 'cursor-help hover:bg-sunken' : ''}`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-muted">{label}</span>
+        <span className="text-xs font-medium text-muted">{label}</span>
         {IconCmp ? (
           <span
-            className={`flex size-7 items-center justify-center rounded-lg border border-line ${alert ? 'bg-accent text-on-accent' : 'bg-accent-soft text-accent-ink'}`}
+            className={`flex size-7 items-center justify-center rounded-lg ${alert ? 'bg-accent-soft text-accent-ink shadow-[0_0_14px_-2px_var(--glow)]' : 'text-muted'}`}
           >
-            <IconCmp size={16} stroke={2} aria-hidden="true" />
+            <IconCmp size={16} stroke={1.75} aria-hidden="true" />
           </span>
         ) : null}
       </div>
       <span
-        className={`text-2xl font-bold tabular-nums tracking-tight ${alert ? 'text-accent-ink' : ''}`}
+        className={`text-2xl font-semibold tabular-nums tracking-tight ${alert ? 'text-accent-ink' : ''}`}
       >
         {value}
       </span>
@@ -43,7 +43,7 @@ export function Stat({ label, value, alert, hint, icon: IconCmp, info }: Props) 
 export function StatSkeleton() {
   return (
     <div
-      className="min-h-24 animate-pulse rounded-xl border-2 border-line/30 bg-raised"
+      className="min-h-24 animate-pulse rounded-xl border border-line bg-raised"
       aria-hidden="true"
     />
   );

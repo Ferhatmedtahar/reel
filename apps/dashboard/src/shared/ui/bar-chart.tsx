@@ -11,8 +11,8 @@ const H = 140;
 const GAP = 2;
 
 /**
- * A small bar chart in plain SVG (a charting library would triple the bundle). Bars are the ink
- * colour; the busiest bar is the one thing that gets the accent. Each bar has a tooltip and the whole
+ * A small bar chart in plain SVG (a charting library would triple the bundle). Bars are a quiet
+ * ink; the busiest bar is the one thing that gets the accent, with a glow. Each bar has a tooltip and the whole
  * chart is described to screen readers.
  */
 export function BarChart({ label, points }: Props) {
@@ -40,7 +40,11 @@ export function BarChart({ label, points }: Props) {
               width={barW}
               height={h}
               rx={1.5}
-              className={i === peak ? 'fill-accent' : 'fill-ink opacity-70'}
+              className={
+                i === peak
+                  ? 'fill-accent [filter:drop-shadow(0_0_6px_var(--glow))]'
+                  : 'fill-ink opacity-30'
+              }
             >
               <title>{`${bucketLabel(p.key)}: ${formatNumber(p.value)}`}</title>
             </rect>

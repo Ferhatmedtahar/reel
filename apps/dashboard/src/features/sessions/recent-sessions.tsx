@@ -30,7 +30,7 @@ export function RecentSessions({ projectId, range }: { projectId: string; range:
         <div
           role="status"
           aria-label="Loading sessions"
-          className="h-48 animate-pulse rounded-xl border-2 border-line/30 bg-sunken"
+          className="h-48 animate-pulse rounded-xl border border-line bg-sunken"
         />
       ) : query.isError ? (
         <StateView tone="error" title="Could not load sessions" description={query.error.message} />

@@ -75,7 +75,7 @@ const SESSION_COLUMNS = col.columns([
     header: 'Errors',
     cell: (c) => (
       <span
-        className={`tabular-nums ${c.getValue() > 0 ? 'font-bold text-accent-ink' : 'text-muted'}`}
+        className={`tabular-nums ${c.getValue() > 0 ? 'font-semibold text-accent-ink' : 'text-muted'}`}
       >
         {formatNumber(c.getValue())}
       </span>
@@ -91,7 +91,7 @@ const SESSION_COLUMNS = col.columns([
           className={OPEN_LINK}
           aria-label={`Open the session from ${formatDateTime(c.row.original.startedAt)}`}
         >
-          <IconArrowRight size={16} stroke={2.5} aria-hidden="true" />
+          <IconArrowRight size={16} stroke={2} aria-hidden="true" />
         </Link>
       </span>
     ),
@@ -116,7 +116,7 @@ export function UserPage() {
         action={
           <Link
             to="/users"
-            className="inline-flex h-9 items-center rounded-lg bg-raised px-3.5 text-sm font-semibold hover:bg-sunken"
+            className="btn btn-quiet inline-flex h-9 items-center rounded-lg border px-3.5 text-sm font-medium"
           >
             Back to users
           </Link>
@@ -136,7 +136,7 @@ export function UserPage() {
           notFound ? (
             <Link
               to="/users"
-              className="inline-flex h-9 items-center rounded-lg border-2 border-line bg-raised px-3.5 text-sm font-semibold shadow-neo-sm"
+              className="btn btn-quiet inline-flex h-9 items-center rounded-lg border px-3.5 text-sm font-medium"
             >
               Back to users
             </Link>
@@ -199,7 +199,7 @@ export function UserPage() {
               value={formatNumber(u.errors)}
               alert={u.errors > 0}
             />
-            <div className="min-h-24 rounded-xl border-2 border-line bg-raised shadow-neo p-4">
+            <div className="min-h-24 rounded-xl border border-line bg-raised p-4">
               <span className="text-xs font-medium text-muted">Top routes</span>
               {u.topRoutes.length === 0 ? (
                 <p className="mt-2 text-sm text-muted">None yet</p>
@@ -221,7 +221,7 @@ export function UserPage() {
       </div>
 
       <div className="flex flex-col gap-3 px-4 pb-8">
-        <h2 className="text-base font-bold">Sessions</h2>
+        <h2 className="text-sm font-semibold">Sessions</h2>
         <InfiniteTable
           label="Sessions"
           query={sessions}

@@ -54,7 +54,7 @@ export function sessionColumns(anonymize: boolean) {
                 {s.flags.map((f) => (
                   <span
                     key={f}
-                    className="rounded border border-line/40 bg-accent-soft px-1.5 text-[11px] font-semibold text-accent-ink"
+                    className="rounded border border-line bg-accent-soft px-1.5 text-[11px] font-semibold text-accent-ink"
                   >
                     {FLAG_LABELS[f] ?? f}
                   </span>
@@ -75,7 +75,7 @@ export function sessionColumns(anonymize: boolean) {
       header: 'Errors',
       cell: (c) => (
         <span
-          className={`tabular-nums ${c.getValue() > 0 ? 'font-bold text-accent-ink' : 'text-muted'}`}
+          className={`tabular-nums ${c.getValue() > 0 ? 'font-semibold text-accent-ink' : 'text-muted'}`}
         >
           {formatNumber(c.getValue())}
         </span>
@@ -94,7 +94,7 @@ export function sessionColumns(anonymize: boolean) {
                 className={WATCH_LINK}
                 aria-label={`Watch the session from ${formatRelative(s.startedAt)}`}
               >
-                <IconPlayerPlay size={14} stroke={2.5} aria-hidden="true" />
+                <IconPlayerPlay size={14} stroke={2} aria-hidden="true" />
                 Watch
               </Link>
             ) : (
@@ -103,7 +103,7 @@ export function sessionColumns(anonymize: boolean) {
                 className={OPEN_LINK}
                 aria-label={`Open the session from ${formatRelative(s.startedAt)}`}
               >
-                <IconArrowRight size={16} stroke={2.5} aria-hidden="true" />
+                <IconArrowRight size={16} stroke={2} aria-hidden="true" />
               </Link>
             )}
           </span>

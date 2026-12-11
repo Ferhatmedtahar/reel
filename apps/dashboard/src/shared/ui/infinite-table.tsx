@@ -44,7 +44,7 @@ export function InfiniteTable<T extends object>({
       <div
         role="status"
         aria-label={`Loading ${label}`}
-        className="h-64 animate-pulse rounded-xl border-2 border-line/30 bg-raised"
+        className="h-64 animate-pulse rounded-xl border border-line bg-raised"
       />
     );
   }

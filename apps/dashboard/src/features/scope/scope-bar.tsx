@@ -33,13 +33,13 @@ export function ScopeBar() {
           setRange(next);
           save.mutate({ key: 'default_range', value: next });
         }}
-        className="flex gap-1 rounded-lg border-2 border-line bg-raised p-1"
+        className="flex gap-0.5 rounded-lg border border-line bg-sunken/60 p-0.5"
       >
         {RANGES.map((r) => (
           <Toggle
             key={r}
             value={r}
-            className="h-7 rounded-md px-2.5 text-xs font-medium text-muted hover:text-ink data-[pressed]:bg-accent data-[pressed]:text-on-accent"
+            className="h-7 rounded-md px-2.5 text-xs font-medium text-muted transition-colors hover:text-ink data-[pressed]:bg-raised data-[pressed]:text-accent-ink data-[pressed]:shadow-[0_0_0_1px_var(--line-strong)]"
           >
             {r}
           </Toggle>
@@ -50,7 +50,7 @@ export function ScopeBar() {
         title="Shows people as hashed labels and hides ids on every page. Saved for you."
         pressed={anonymize}
         onPressedChange={(v) => save.mutate({ key: 'anonymize_view', value: v })}
-        className="h-9 rounded-lg border-2 border-line bg-raised px-3 text-xs font-medium text-muted hover:text-ink data-[pressed]:bg-accent data-[pressed]:text-on-accent"
+        className="h-9 rounded-lg border border-line-strong bg-raised px-3 text-xs font-medium text-muted transition-colors hover:text-ink data-[pressed]:border-accent data-[pressed]:bg-accent-soft data-[pressed]:text-accent-ink data-[pressed]:shadow-[0_0_14px_-3px_var(--glow)]"
       >
         Hide people
       </Toggle>

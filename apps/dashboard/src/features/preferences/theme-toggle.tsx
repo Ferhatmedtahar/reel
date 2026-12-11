@@ -21,7 +21,7 @@ export function ThemeToggle() {
         const next = v[0] as Theme | undefined;
         if (next) setTheme(next);
       }}
-      className="flex gap-1 rounded-lg border-2 border-line bg-raised p-1"
+      className="flex gap-0.5 rounded-lg border border-line bg-sunken/60 p-0.5"
     >
       {THEMES.map((t) => (
         <Toggle
@@ -29,9 +29,9 @@ export function ThemeToggle() {
           value={t.id}
           aria-label={t.label}
           title={t.label}
-          className="flex h-7 min-w-0 flex-1 items-center justify-center rounded-md text-muted hover:text-ink data-[pressed]:bg-accent data-[pressed]:text-on-accent"
+          className="flex h-7 min-w-0 flex-1 items-center justify-center rounded-md text-muted transition-colors hover:text-ink data-[pressed]:bg-raised data-[pressed]:text-accent-ink data-[pressed]:shadow-[0_0_0_1px_var(--line-strong)]"
         >
-          <t.icon size={16} stroke={2} aria-hidden="true" />
+          <t.icon size={15} stroke={1.75} aria-hidden="true" />
         </Toggle>
       ))}
     </ToggleGroup>

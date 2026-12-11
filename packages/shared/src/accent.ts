@@ -9,12 +9,12 @@
 export const ACCENTS = {
   orange: {
     label: 'Orange',
-    light: { accent: '#F2641A', accentInk: '#C2410C', accentSoft: '#FDE6D6' },
+    light: { accent: '#F2641A', accentInk: '#B83A08', accentSoft: '#FDE6D6' },
     dark: { accent: '#FF7A33', accentInk: '#FF9A63', accentSoft: '#3A2518' },
   },
   green: {
     label: 'Green',
-    light: { accent: '#2BB673', accentInk: '#15803D', accentSoft: '#DCF5E5' },
+    light: { accent: '#2BB673', accentInk: '#146F35', accentSoft: '#DCF5E5' },
     dark: { accent: '#4ADE80', accentInk: '#4ADE80', accentSoft: '#16321F' },
   },
   blue: {

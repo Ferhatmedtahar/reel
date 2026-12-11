@@ -77,7 +77,7 @@ function BooleanRow({ s }: { s: SettingView }) {
   const save = useSaveSetting();
   const copy = COPY[s.key];
   return (
-    <li className="flex flex-col gap-1 rounded-lg bg-surface px-3 py-3">
+    <li className="flex flex-col gap-1 rounded-lg border border-line bg-surface px-3 py-3">
       <div className="flex items-center justify-between gap-3">
         <span className="text-sm font-medium">{copy.label}</span>
         <Switch
@@ -127,7 +127,7 @@ function ValueRow({ s }: { s: SettingView }) {
   };
 
   return (
-    <li className="flex flex-col gap-2 rounded-lg bg-surface px-3 py-3">
+    <li className="flex flex-col gap-2 rounded-lg border border-line bg-surface px-3 py-3">
       <form onSubmit={submit} className="flex flex-col gap-2">
         <label className="flex flex-col gap-1.5 text-sm font-medium">
           <span className="flex items-center justify-between gap-2">
@@ -149,7 +149,7 @@ function ValueRow({ s }: { s: SettingView }) {
               setSaved(false);
               setDraft(e.target.value);
             }}
-            className="h-10 rounded-lg border-2 border-line bg-raised px-3 text-sm font-normal text-ink placeholder:text-muted disabled:opacity-60 aria-[invalid=true]:border-accent"
+            className="field h-10 px-3 text-sm font-normal placeholder:text-muted disabled:opacity-60 aria-[invalid=true]:border-accent"
           />
         </label>
         <p className="text-xs text-muted">{copy.hint}</p>

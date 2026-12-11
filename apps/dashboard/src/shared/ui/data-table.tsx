@@ -34,17 +34,17 @@ export function DataTable<T extends object>({
   const table = useTable({ features, columns, data, getRowId });
   const hide = (id: string) => (mobileHidden.includes(id) ? 'hidden md:table-cell' : '');
   return (
-    <div className="overflow-hidden rounded-xl border-2 border-line bg-raised shadow-neo">
+    <div className="overflow-hidden rounded-xl border border-line bg-raised">
       <div className="overflow-x-auto">
         <table aria-label={label} className="w-full border-collapse text-left text-sm">
-          <thead className="bg-sunken">
+          <thead className="bg-sunken/60">
             {table.getHeaderGroups().map((group) => (
               <tr key={group.id}>
                 {group.headers.map((header) => (
                   <th
                     key={header.id}
                     scope="col"
-                    className={`whitespace-nowrap border-b-2 border-line px-4 py-2.5 text-xs font-bold text-muted ${hide(header.column.id)}`}
+                    className={`whitespace-nowrap border-b border-line px-4 py-2.5 text-xs font-medium text-muted ${hide(header.column.id)}`}
                   >
                     {header.isPlaceholder ? null : <table.FlexRender header={header} />}
                   </th>
@@ -64,7 +64,7 @@ export function DataTable<T extends object>({
                       }
                     : undefined
                 }
-                className={`border-b border-line/15 last:border-b-0 hover:bg-accent-soft/60 ${onRowClick ? 'cursor-pointer' : ''}`}
+                className={`border-b border-line transition-colors last:border-b-0 hover:bg-sunken/70 ${onRowClick ? 'cursor-pointer' : ''}`}
               >
                 {row.getAllCells().map((cell) => (
                   <td key={cell.id} className={`px-4 py-3 align-middle ${hide(cell.column.id)}`}>
@@ -76,15 +76,17 @@ export function DataTable<T extends object>({
           </tbody>
         </table>
       </div>
-      {footer ? <div className="border-t-2 border-line bg-sunken px-4 py-2.5">{footer}</div> : null}
+      {footer ? (
+        <div className="border-t border-line bg-sunken/60 px-4 py-2.5">{footer}</div>
+      ) : null}
     </div>
   );
 }
 
 /** The small "Watch" pill used wherever a row can open a replay. */
 export const WATCH_LINK =
-  'inline-flex h-8 items-center gap-1.5 rounded-lg border-2 border-line bg-accent px-2.5 text-xs font-bold text-on-accent shadow-neo-sm transition-[transform,box-shadow] hover:brightness-105 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none';
+  'btn btn-primary inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium';
 
-/** Round arrow button that opens a row's detail page. */
+/** Square arrow button that opens a row's detail page. */
 export const OPEN_LINK =
-  'inline-flex size-8 items-center justify-center rounded-full border-2 border-line bg-raised text-ink shadow-neo-sm transition-[transform,box-shadow,background-color] hover:bg-accent hover:text-on-accent active:translate-x-0.5 active:translate-y-0.5 active:shadow-none';
+  'btn btn-quiet inline-flex size-8 items-center justify-center rounded-lg border';

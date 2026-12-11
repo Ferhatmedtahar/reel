@@ -13,7 +13,7 @@ import { useUsers } from './api.ts';
 const col = columnsFor<UserSummary>();
 const userHref = (id: string) => `/users/${encodeURIComponent(id)}`;
 const num = (v: number, alert = false) => (
-  <span className={`tabular-nums ${alert && v > 0 ? 'font-bold text-accent-ink' : ''}`}>
+  <span className={`tabular-nums ${alert && v > 0 ? 'font-semibold text-accent-ink' : ''}`}>
     {formatNumber(v)}
   </span>
 );
@@ -30,14 +30,14 @@ function userColumns(anonymize: boolean) {
           <span className="flex min-w-0 items-center gap-3">
             <span
               aria-hidden="true"
-              className="flex size-8 shrink-0 items-center justify-center rounded-full border border-line bg-accent-soft text-xs font-bold uppercase text-accent-ink"
+              className="flex size-8 shrink-0 items-center justify-center rounded-full border border-line bg-accent-soft text-xs font-semibold uppercase text-accent-ink"
             >
               {name.slice(0, 1)}
             </span>
             <span className="min-w-0">
               <span className="block max-w-64 truncate font-semibold">{name}</span>
               <span
-                className={`mt-0.5 inline-block rounded border px-1.5 text-[11px] font-semibold ${u.userId ? 'border-line/40 bg-accent-soft text-accent-ink' : 'border-line/20 bg-sunken text-muted'}`}
+                className={`mt-0.5 inline-block rounded border px-1.5 text-[11px] font-semibold ${u.userId ? 'border-line bg-accent-soft text-accent-ink' : 'border-line bg-sunken text-muted'}`}
               >
                 {u.userId ? 'Identified' : 'Anonymous'}
               </span>
@@ -72,7 +72,7 @@ function userColumns(anonymize: boolean) {
             className={OPEN_LINK}
             aria-label={`Open ${personName(c.row.original, anonymize)}`}
           >
-            <IconArrowRight size={16} stroke={2.5} aria-hidden="true" />
+            <IconArrowRight size={16} stroke={2} aria-hidden="true" />
           </Link>
         </span>
       ),

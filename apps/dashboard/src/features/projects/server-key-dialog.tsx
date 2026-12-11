@@ -43,8 +43,8 @@ export function ServerKeyDialog({ project }: { project: Project }) {
         Backend
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 bg-black/40" />
-        <Dialog.Popup className="fixed left-1/2 top-1/2 flex w-[min(32rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-5 rounded-2xl border-2 border-line bg-raised shadow-neo p-6 text-ink">
+        <Dialog.Backdrop className="fixed inset-0 bg-black/50 backdrop-blur-[2px]" />
+        <Dialog.Popup className="fixed left-1/2 top-1/2 flex w-[min(32rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-5 rounded-2xl border border-line bg-raised p-6 text-ink shadow-popup">
           <div>
             <Dialog.Title className="text-lg font-semibold">
               Backend for {project.name}
@@ -92,7 +92,7 @@ export function ServerKeyDialog({ project }: { project: Project }) {
             <>
               <div className="flex flex-col gap-2">
                 <span className="text-sm font-medium">Next.js setup</span>
-                <code className="block overflow-x-auto whitespace-pre rounded-lg bg-surface px-3 py-2.5 font-mono text-xs">
+                <code className="block overflow-x-auto whitespace-pre rounded-lg border border-line bg-sunken px-3 py-2.5 font-mono text-xs">
                   {snippet}
                 </code>
                 <div className="flex items-center justify-between gap-3">

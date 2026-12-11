@@ -45,13 +45,13 @@ function Segmented<T extends string>({
         const next = v[0] as T | undefined;
         if (next) onChange(next);
       }}
-      className="flex w-fit gap-1 rounded-lg border-2 border-line bg-raised p-1"
+      className="flex w-fit gap-1 rounded-lg border border-line bg-raised p-1"
     >
       {options.map((o) => (
         <Toggle
           key={o}
           value={o}
-          className="h-7 rounded-md px-2.5 text-xs font-medium text-muted hover:text-ink data-[pressed]:bg-accent data-[pressed]:text-on-accent"
+          className="h-7 rounded-md px-2.5 text-xs font-medium text-muted hover:text-ink data-[pressed]:bg-raised data-[pressed]:text-accent-ink data-[pressed]:shadow-[0_0_0_1px_var(--line-strong)]"
         >
           {names[o]}
         </Toggle>

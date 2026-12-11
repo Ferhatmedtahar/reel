@@ -14,17 +14,18 @@ interface Props {
 export function AnalyticsPage({ title, icon: IconCmp, children }: Props) {
   return (
     <section className="flex h-full min-h-0 flex-col">
-      <header className="flex flex-wrap items-center justify-between gap-4 px-4 pb-4 pt-6">
-        <div className="flex items-center gap-3">
-          {IconCmp ? (
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-line bg-accent text-on-accent shadow-neo-sm">
-              <IconCmp size={22} stroke={2} aria-hidden="true" />
-            </span>
-          ) : null}
-          <h1 className="text-xl font-extrabold tracking-tight">{title}</h1>
+      <header className="flex flex-col gap-4 px-4 pt-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            {IconCmp ? (
+              <IconCmp size={20} stroke={1.75} aria-hidden="true" className="text-muted" />
+            ) : null}
+            <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+          </div>
+          <ScopeBar />
         </div>
-        <ScopeBar />
       </header>
+      <div className="h-4 shrink-0" />
       <div className="min-h-0 flex-1">
         <ProjectGate>{children}</ProjectGate>
       </div>

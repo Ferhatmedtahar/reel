@@ -34,8 +34,8 @@ export function NewProjectDialog() {
     >
       <Dialog.Trigger render={<Button variant="primary" />}>New project</Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 bg-black/40" />
-        <Dialog.Popup className="fixed left-1/2 top-1/2 w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-2xl border-2 border-line bg-raised shadow-neo p-6 text-ink">
+        <Dialog.Backdrop className="fixed inset-0 bg-black/50 backdrop-blur-[2px]" />
+        <Dialog.Popup className="fixed left-1/2 top-1/2 w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-line bg-raised p-6 text-ink shadow-popup">
           {created ? (
             <div className="flex flex-col gap-5">
               <div>
@@ -73,7 +73,7 @@ export function NewProjectDialog() {
                   maxLength={80}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="My website"
-                  className="h-10 rounded-lg bg-surface px-3 text-sm text-ink placeholder:text-muted"
+                  className="field h-10 px-3 text-sm placeholder:text-muted"
                 />
                 {create.isError ? (
                   <p role="alert" className="text-sm text-accent-ink">

@@ -13,9 +13,7 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
     <section className="px-4 pb-6">
       <h2 className="text-sm font-medium">{title}</h2>
       {hint ? <p className="mt-0.5 text-xs text-muted">{hint}</p> : null}
-      <div className="mt-2 overflow-x-auto rounded-xl border-2 border-line bg-raised shadow-neo">
-        {children}
-      </div>
+      <div className="mt-2 overflow-x-auto rounded-xl border border-line bg-raised">{children}</div>
     </section>
   );
 }

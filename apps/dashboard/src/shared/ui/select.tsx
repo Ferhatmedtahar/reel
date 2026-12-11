@@ -36,11 +36,11 @@ export function Select<V extends string>({
     >
       <BaseSelect.Trigger
         aria-label={label}
-        className={`inline-flex h-9 max-w-64 items-center justify-between gap-2 rounded-lg border-2 border-line bg-raised px-3 text-sm font-semibold text-ink shadow-neo-sm transition-[transform,box-shadow,background-color] hover:bg-sunken active:translate-x-0.5 active:translate-y-0.5 active:shadow-none data-[popup-open]:bg-sunken ${className}`}
+        className={`field inline-flex h-9 max-w-64 items-center justify-between gap-2 px-3 text-sm font-medium data-[popup-open]:border-accent data-[popup-open]:shadow-[0_0_0_3px_var(--glow-soft)] ${className}`}
       >
         <BaseSelect.Value className="truncate" />
         <BaseSelect.Icon className="shrink-0 text-muted">
-          <IconChevronDown size={16} stroke={2.25} aria-hidden="true" />
+          <IconChevronDown size={16} stroke={1.75} aria-hidden="true" />
         </BaseSelect.Icon>
       </BaseSelect.Trigger>
       <BaseSelect.Portal>
@@ -50,16 +50,16 @@ export function Select<V extends string>({
           align="start"
           className="z-50 outline-none"
         >
-          <BaseSelect.Popup className="max-h-[min(20rem,var(--available-height))] min-w-[var(--anchor-width)] max-w-80 overflow-y-auto rounded-xl border-2 border-line bg-raised p-1 text-ink shadow-neo outline-none">
+          <BaseSelect.Popup className="max-h-[min(20rem,var(--available-height))] min-w-[var(--anchor-width)] max-w-80 overflow-y-auto rounded-xl bg-raised p-1 text-ink shadow-popup outline-none">
             <BaseSelect.List>
               {options.map((o) => (
                 <BaseSelect.Item
                   key={o.value}
                   value={o.value}
-                  className="flex cursor-default select-none items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium outline-none data-[highlighted]:bg-accent-soft data-[selected]:font-bold"
+                  className="flex cursor-default select-none items-center gap-2 rounded-md px-2.5 py-1.5 text-sm outline-none data-[highlighted]:bg-sunken data-[selected]:font-medium"
                 >
                   <BaseSelect.ItemIndicator className="shrink-0 text-accent-ink">
-                    <IconCheck size={14} stroke={2.5} aria-hidden="true" />
+                    <IconCheck size={14} stroke={2} aria-hidden="true" />
                   </BaseSelect.ItemIndicator>
                   <BaseSelect.ItemText className="truncate">{o.label}</BaseSelect.ItemText>
                 </BaseSelect.Item>

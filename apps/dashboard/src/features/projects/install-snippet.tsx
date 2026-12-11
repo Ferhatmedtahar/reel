@@ -7,7 +7,7 @@ export function InstallSnippet({ publicKey }: { publicKey: string }) {
   const snippet = `<script src="${window.location.origin}/sdk.js" data-key="${publicKey}" defer></script>`;
   return (
     <div className="flex flex-col gap-2 text-left">
-      <code className="block overflow-x-auto whitespace-pre rounded-lg bg-surface px-3 py-2.5 font-mono text-xs">
+      <code className="block overflow-x-auto whitespace-pre rounded-lg border border-line bg-sunken px-3 py-2.5 font-mono text-xs">
         {snippet}
       </code>
       <div className="flex items-center justify-between gap-3">

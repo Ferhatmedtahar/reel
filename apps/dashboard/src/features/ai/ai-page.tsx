@@ -17,7 +17,7 @@ function ListSkeleton() {
   return (
     <div role="status" aria-label="Loading" className="flex flex-col gap-2">
       {[0, 1].map((i) => (
-        <div key={i} className="h-12 animate-pulse rounded-lg bg-surface" />
+        <div key={i} className="h-12 animate-pulse rounded-lg border border-line bg-surface" />
       ))}
     </div>
   );
@@ -25,7 +25,7 @@ function ListSkeleton() {
 
 function Row({ children }: { children: ReactNode }) {
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface px-3 py-2.5">
+    <li className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface px-3 py-2.5">
       {children}
     </li>
   );
@@ -181,9 +181,9 @@ export function AiPage() {
         <Tokens projects={list} />
       </div>
 
-      <section className="flex min-h-96 flex-col rounded-2xl border-2 border-line bg-raised shadow-neo">
+      <section className="flex min-h-96 flex-col rounded-2xl border border-line bg-raised">
         <header className="px-5 pb-3 pt-5">
-          <h2 className="text-base font-semibold">Activity</h2>
+          <h2 className="text-sm font-semibold">Activity</h2>
           <p className="mt-1 text-sm text-muted">Every tool call, newest first. Kept 90 days.</p>
         </header>
         <div className="min-h-80 flex-1">

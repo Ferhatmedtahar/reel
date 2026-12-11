@@ -43,11 +43,7 @@ const NAV: { to: string; label: string; icon: Icon }[] = [
 function NavItems({ rail, onNavigate }: { rail: boolean; onNavigate?: () => void }) {
   return (
     <nav aria-label="Main" className="flex flex-col gap-1">
-      {!rail ? (
-        <span className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-muted">
-          Workspace
-        </span>
-      ) : null}
+      {!rail ? <span className="px-3 pb-1.5 text-xs font-medium text-muted">Workspace</span> : null}
       {NAV.map((n) => (
         <NavLink
           key={n.to}
@@ -56,10 +52,10 @@ function NavItems({ rail, onNavigate }: { rail: boolean; onNavigate?: () => void
           aria-label={rail ? n.label : undefined}
           onClick={onNavigate}
           className={({ isActive }) =>
-            `flex items-center rounded-lg border text-sm font-semibold transition-colors ${rail ? 'size-10 justify-center self-center' : 'gap-2.5 px-3 py-2'} ${isActive ? 'border-line bg-accent text-on-accent shadow-neo-sm' : 'border-transparent text-muted hover:bg-sunken hover:text-ink'}`
+            `relative flex items-center rounded-lg text-sm font-medium transition-colors ${rail ? 'size-9 justify-center self-center' : 'gap-2.5 px-3 py-1.5'} ${isActive ? 'bg-accent-soft text-ink [&>svg]:text-accent-ink' : 'text-muted hover:bg-sunken hover:text-ink'}`
           }
         >
-          <n.icon size={18} stroke={2} aria-hidden="true" className="shrink-0" />
+          <n.icon size={17} stroke={1.75} aria-hidden="true" className="shrink-0" />
           {rail ? null : <span className="truncate">{n.label}</span>}
         </NavLink>
       ))}
@@ -110,7 +106,7 @@ function ResizeHandle() {
       }}
       className="group absolute -right-2 top-0 z-10 flex h-full w-4 cursor-col-resize touch-none select-none justify-center"
     >
-      <span className="h-full w-0.5 bg-transparent transition-colors group-hover:bg-accent group-focus-visible:bg-accent group-active:bg-accent" />
+      <span className="h-full w-px bg-transparent transition-colors group-hover:bg-accent group-focus-visible:bg-accent group-active:bg-accent" />
     </div>
   );
 }
@@ -128,7 +124,7 @@ export function AppShell() {
       <RangeSync />
 
       {/* Phone and small tablet: a slim top bar with a menu that drops down. */}
-      <header className="relative z-20 shrink-0 border-b-2 border-line bg-raised md:hidden">
+      <header className="relative z-20 shrink-0 border-b border-line bg-raised md:hidden">
         <div className="flex h-14 items-center justify-between px-4">
           <Logo />
           <Button
@@ -138,19 +134,19 @@ export function AppShell() {
             aria-controls="mobile-menu"
             onClick={() => setMenuOpen((o) => !o)}
           >
-            {menuOpen ? <IconX size={18} stroke={2} /> : <IconMenu2 size={18} stroke={2} />}
+            {menuOpen ? <IconX size={18} stroke={1.75} /> : <IconMenu2 size={18} stroke={1.75} />}
           </Button>
         </div>
         {menuOpen ? (
           <div
             id="mobile-menu"
-            className="absolute inset-x-0 top-full flex max-h-[calc(100dvh-3.5rem)] flex-col gap-4 overflow-auto border-b-2 border-line bg-raised p-3 shadow-neo"
+            className="absolute inset-x-0 top-full flex max-h-[calc(100dvh-3.5rem)] flex-col gap-4 overflow-auto border-b border-line bg-raised p-3 shadow-popup"
           >
             <NavItems rail={false} onNavigate={() => setMenuOpen(false)} />
             <div className="flex flex-col gap-2">
               <ThemeToggle />
               <Button onClick={() => logout.mutate()} disabled={logout.isPending} className="h-9">
-                <IconLogout size={14} stroke={2} aria-hidden="true" />
+                <IconLogout size={14} stroke={1.75} aria-hidden="true" />
                 Sign out
               </Button>
             </div>
@@ -161,7 +157,7 @@ export function AppShell() {
       {/* Desktop: resizable. Drag the edge, use arrow keys, or double click to collapse to icons. */}
       <aside
         style={{ width }}
-        className="relative hidden shrink-0 flex-col gap-6 border-r-2 border-line bg-raised px-3 py-5 md:flex"
+        className="relative hidden shrink-0 flex-col gap-6 border-r border-line bg-raised px-3 py-5 md:flex"
       >
         <div className={rail ? 'flex justify-center' : 'px-2'}>
           {rail ? <LogoMark size={28} /> : <Logo />}
@@ -174,11 +170,11 @@ export function AppShell() {
           <Button
             onClick={() => logout.mutate()}
             disabled={logout.isPending}
-            className={rail ? 'size-10 self-center px-0' : 'h-8 text-xs'}
+            className={rail ? 'size-9 self-center px-0' : 'h-8 text-xs'}
             title={rail ? 'Sign out' : undefined}
             aria-label="Sign out"
           >
-            <IconLogout size={rail ? 18 : 14} stroke={2} aria-hidden="true" />
+            <IconLogout size={rail ? 17 : 14} stroke={1.75} aria-hidden="true" />
             {rail ? null : 'Sign out'}
           </Button>
         </div>

@@ -9,7 +9,7 @@ import { useConsentInfo, useDecide } from './api.ts';
 function Frame({ children }: { children: React.ReactNode }) {
   return (
     <main className="flex min-h-dvh items-center justify-center bg-surface px-4 py-10">
-      <div className="flex w-full max-w-md flex-col gap-6 rounded-2xl border-2 border-line bg-raised shadow-neo p-6">
+      <div className="flex w-full max-w-md flex-col gap-6 rounded-2xl border border-line bg-raised p-6">
         <Logo />
         {children}
       </div>
@@ -113,7 +113,7 @@ export function ConsentPage() {
           {c.projects.map((p) => (
             <label
               key={p.id}
-              className="flex cursor-pointer items-center gap-3 rounded-lg bg-surface px-3 py-2 text-sm"
+              className="flex cursor-pointer items-center gap-3 rounded-lg border border-line bg-surface px-3 py-2 text-sm"
             >
               <input
                 type="checkbox"

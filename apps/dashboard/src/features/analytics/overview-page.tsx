@@ -89,7 +89,7 @@ function Chart({ data, range }: { data: Overview; range: Range }) {
   const [metric, setMetric] = useState<Metric>('pageviews');
   const per = data.bucket === 'hour' ? 'hour' : 'day';
   return (
-    <div className="rounded-xl border-2 border-line bg-raised shadow-neo p-4">
+    <div className="rounded-xl border border-line bg-raised p-4">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="text-sm font-medium">
           {metric === 'pageviews' ? 'Pageviews' : 'Sessions'} per {per}
@@ -102,13 +102,13 @@ function Chart({ data, range }: { data: Overview; range: Range }) {
             const next = v[0] as Metric | undefined;
             if (next) setMetric(next);
           }}
-          className="flex gap-1 rounded-lg bg-surface p-1"
+          className="flex gap-0.5 rounded-lg border border-line bg-sunken/60 p-0.5"
         >
           {METRICS.map((m) => (
             <Toggle
               key={m.id}
               value={m.id}
-              className="h-7 rounded-md px-2.5 text-xs font-medium text-muted hover:text-ink data-[pressed]:bg-accent data-[pressed]:text-on-accent"
+              className="h-7 rounded-md px-2.5 text-xs font-medium text-muted hover:text-ink data-[pressed]:bg-raised data-[pressed]:text-accent-ink data-[pressed]:shadow-[0_0_0_1px_var(--line-strong)]"
             >
               {m.label}
             </Toggle>
@@ -178,7 +178,7 @@ function OverviewBody({
             className="h-56 animate-pulse rounded-xl bg-raised"
           />
         ) : empty ? (
-          <div className="rounded-xl border-2 border-line bg-raised shadow-neo px-6 py-10">
+          <div className="rounded-xl border border-line bg-raised px-6 py-10">
             <StateView
               title="No visits in this range yet"
               description="Add the script to your site. The first visit shows up here within seconds."

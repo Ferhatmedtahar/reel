@@ -143,7 +143,7 @@ export function SessionPreview({
       <PreviewCard.Portal>
         <PreviewCard.Positioner side="right" align="center" sideOffset={10} className="z-50">
           <PreviewCard.Popup
-            className="overflow-hidden rounded-xl border-2 border-line bg-raised shadow-neo transition-opacity data-[ending-style]:opacity-0 data-[starting-style]:opacity-0"
+            className="overflow-hidden rounded-xl border border-line bg-raised shadow-popup transition-opacity data-[ending-style]:opacity-0 data-[starting-style]:opacity-0"
             style={{ width: W + 4, height: H + 4 }}
           >
             <Frame sessionId={sessionId} />

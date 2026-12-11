@@ -11,7 +11,7 @@ export function Tip({ content, children }: { content: ReactNode; children: React
       <BaseTooltip.Trigger delay={250} render={children} />
       <BaseTooltip.Portal>
         <BaseTooltip.Positioner sideOffset={8} className="z-50">
-          <BaseTooltip.Popup className="max-w-64 rounded-lg border border-line bg-ink px-2.5 py-1.5 text-xs font-medium leading-snug text-surface shadow-neo-sm transition-opacity data-[ending-style]:opacity-0 data-[starting-style]:opacity-0">
+          <BaseTooltip.Popup className="max-w-64 rounded-lg bg-ink px-2.5 py-1.5 text-xs font-medium leading-snug text-surface shadow-popup transition-opacity data-[ending-style]:opacity-0 data-[starting-style]:opacity-0">
             {content}
           </BaseTooltip.Popup>
         </BaseTooltip.Positioner>

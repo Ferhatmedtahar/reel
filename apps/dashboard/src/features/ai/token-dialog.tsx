@@ -52,8 +52,8 @@ export function TokenDialog({ projects }: { projects: Project[] }) {
     >
       <Dialog.Trigger render={<Button />}>New token</Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 bg-black/40" />
-        <Dialog.Popup className="fixed left-1/2 top-1/2 flex max-h-[90dvh] w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-5 overflow-auto rounded-2xl border-2 border-line bg-raised shadow-neo p-6 text-ink">
+        <Dialog.Backdrop className="fixed inset-0 bg-black/50 backdrop-blur-[2px]" />
+        <Dialog.Popup className="fixed left-1/2 top-1/2 flex max-h-[90dvh] w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-5 overflow-auto rounded-2xl border border-line bg-raised p-6 text-ink shadow-popup">
           {created ? (
             <>
               <div>
@@ -87,7 +87,7 @@ export function TokenDialog({ projects }: { projects: Project[] }) {
                   maxLength={80}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="CI agent"
-                  className="h-9 rounded-lg bg-surface px-3 text-sm font-normal outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="field h-9 px-3 text-sm font-normal"
                 />
               </label>
               <fieldset className="flex flex-col gap-2">
@@ -98,7 +98,7 @@ export function TokenDialog({ projects }: { projects: Project[] }) {
                   projects.map((p) => (
                     <label
                       key={p.id}
-                      className="flex cursor-pointer items-center gap-3 rounded-lg bg-surface px-3 py-2 text-sm"
+                      className="flex cursor-pointer items-center gap-3 rounded-lg border border-line bg-surface px-3 py-2 text-sm"
                     >
                       <input
                         type="checkbox"
@@ -117,7 +117,7 @@ export function TokenDialog({ projects }: { projects: Project[] }) {
                   {LIFETIMES.map((l) => (
                     <label
                       key={l.days}
-                      className={`cursor-pointer rounded-lg px-3 py-1.5 text-sm ${days === l.days ? 'bg-accent text-on-accent' : 'bg-surface'}`}
+                      className={`cursor-pointer rounded-lg border px-3 py-1.5 text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${days === l.days ? 'border-accent bg-accent-soft text-accent-ink shadow-[0_0_14px_-3px_var(--glow)]' : 'border-line bg-surface hover:border-line-strong'}`}
                     >
                       <input
                         type="radio"

@@ -14,10 +14,10 @@ type Tone = 'on' | 'off' | 'failing';
 function Badge({ tone, children }: { tone: Tone; children: string }) {
   const style =
     tone === 'on'
-      ? 'bg-surface text-ink'
+      ? 'border border-line bg-sunken text-ink'
       : tone === 'failing'
-        ? 'bg-surface text-accent-ink'
-        : 'text-muted';
+        ? 'border border-accent/40 bg-accent-soft text-accent-ink'
+        : 'border border-transparent text-muted';
   return <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${style}`}>{children}</span>;
 }
 
@@ -57,7 +57,7 @@ function Overview({ s }: { s: IntegrationsStatus }) {
       {tiles.map((t) => (
         <li
           key={t.name}
-          className="flex flex-col gap-2 rounded-2xl border-2 border-line bg-raised shadow-neo p-4"
+          className="flex flex-col gap-2 rounded-2xl border border-line bg-raised p-4"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-medium">{t.name}</span>
@@ -120,7 +120,7 @@ function Otlp({ s }: { s: IntegrationsStatus }) {
             ['Waiting', formatNumber(o.queued)],
             ['Dropped', formatNumber(o.dropped)],
           ].map(([k, v]) => (
-            <div key={k} className="rounded-lg bg-surface px-3 py-2">
+            <div key={k} className="rounded-lg border border-line bg-surface px-3 py-2">
               <dt className="text-xs text-muted">{k}</dt>
               <dd className="font-medium tabular-nums">{v}</dd>
             </div>

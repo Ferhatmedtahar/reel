@@ -52,7 +52,7 @@ export function ErasePerson({
           onChange={(e) => setTyped(e.target.value)}
           autoComplete="off"
           spellCheck={false}
-          className="h-9 rounded-lg bg-raised px-3 text-sm text-ink"
+          className="field h-9 px-3 text-sm"
           aria-invalid={typed.length > 0 && !confirmed}
         />
       </label>

@@ -55,7 +55,7 @@ function ChannelStatus() {
   if (channels.isPending)
     return (
       <div
-        className="h-16 animate-pulse rounded-lg bg-surface"
+        className="h-16 animate-pulse rounded-lg border border-line bg-surface"
         role="status"
         aria-label="Loading channels"
       />
@@ -77,7 +77,7 @@ function ChannelStatus() {
         {(Object.keys(CHANNEL_LABEL) as AlertChannel[]).map((c) => (
           <li
             key={c}
-            className="flex items-center justify-between gap-3 rounded-lg bg-surface px-3 py-2.5"
+            className="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface px-3 py-2.5"
           >
             <div>
               <p className="text-sm font-medium">{CHANNEL_LABEL[c]}</p>
@@ -135,7 +135,7 @@ function RuleRow({ rule, projectId }: { rule: AlertRule; projectId: string }) {
   const dirty = fields.some((f) => String(rule.config[f.key] ?? '') !== (draft[f.key] ?? ''));
 
   return (
-    <li className="flex flex-col gap-3 rounded-lg bg-surface px-3 py-3">
+    <li className="flex flex-col gap-3 rounded-lg border border-line bg-surface px-3 py-3">
       <div className="flex items-center justify-between gap-3">
         <span className="text-sm font-medium">{CHANNEL_LABEL[rule.channel]}</span>
         <Switch
@@ -166,7 +166,7 @@ function RuleRow({ rule, projectId }: { rule: AlertRule; projectId: string }) {
                 value={draft[f.key] ?? ''}
                 aria-invalid={!p.ok}
                 onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))}
-                className="h-9 w-24 rounded-lg border-2 border-line bg-raised px-2 text-sm text-ink aria-[invalid=true]:border-accent"
+                className="field h-9 w-24 px-2 text-sm aria-[invalid=true]:border-accent"
               />
             </label>
           );
@@ -242,7 +242,7 @@ function Deliveries({ project }: { project: Project }) {
     <Section title="Recent alerts">
       {d.isPending ? (
         <div
-          className="h-24 animate-pulse rounded-lg bg-surface"
+          className="h-24 animate-pulse rounded-lg border border-line bg-surface"
           role="status"
           aria-label="Loading alerts"
         />
@@ -260,7 +260,7 @@ function Deliveries({ project }: { project: Project }) {
           {d.data.items.map((x) => (
             <li
               key={x.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface px-3 py-2 text-sm"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm"
             >
               <span>
                 {TYPE_INFO[x.type].title} · {CHANNEL_LABEL[x.channel]}
