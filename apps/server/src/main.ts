@@ -1,4 +1,5 @@
 import { serve } from '@hono/node-server';
+import { tuneHttpServer } from './common/http-server.ts';
 import { LoggerProvider } from './common/logger.ts';
 import { Config, ConfigError, loadConfig } from './config/config.ts';
 import { createServer } from './create-server.ts';
@@ -21,6 +22,7 @@ function main() {
   const server = serve({ fetch: app.fetch, port: config.PORT }, (info) => {
     logger.info({ port: info.port }, 'listening');
   });
+  tuneHttpServer(server as unknown as Parameters<typeof tuneHttpServer>[0]);
 
   let closing = false;
   const shutdown = (signal: string) => {

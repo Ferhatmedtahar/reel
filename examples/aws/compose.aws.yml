@@ -1,0 +1,37 @@
+# Add-on for docker/compose.caddy.yml on EC2: app logs to CloudWatch Logs, metrics to CloudWatch through the
+# CloudWatch agent. Credentials come from the instance role (no keys on disk).
+#
+#   docker compose -f compose.caddy.yml -f ../examples/aws/compose.aws.yml --env-file /opt/reel/reel.conf up -d
+services:
+  replay:
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ${AWS_REGION:?set AWS_REGION}
+        awslogs-group: /reel/app
+        awslogs-create-group: 'true'
+        awslogs-stream: replay
+        mode: non-blocking # a CloudWatch hiccup never blocks the app
+        max-buffer-size: 4m
+
+  caddy:
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ${AWS_REGION}
+        awslogs-group: /reel/caddy
+        awslogs-create-group: 'true'
+        mode: non-blocking
+
+  cwagent:
+    image: public.ecr.aws/cloudwatch-agent/cloudwatch-agent:1.300059.0b1207
+    restart: unless-stopped
+    environment:
+      RUN_IN_CONTAINER: 'True'
+      AWS_REGION: ${AWS_REGION}
+    volumes:
+      # In a container the agent reads every JSON file in /etc/cwagentconfig.
+      - ../examples/aws/cloudwatch-agent.json:/etc/cwagentconfig/cloudwatch-agent.json:ro
+      - ../examples/aws/prometheus.yaml:/etc/cwagent/prometheus.yaml:ro
+      - /opt/reel/metrics-token:/etc/cwagent/metrics-token:ro
+    depends_on: [replay]

@@ -1,0 +1,47 @@
+# Production layout: Reel + Caddy for HTTPS. One server, one volume.
+#
+#   REEL_DOMAIN=analytics.example.com docker compose -f compose.caddy.yml --env-file reel.conf up -d
+#
+# reel.conf holds ADMIN_PASSWORD, SESSION_SECRET and (optional) METRICS_TOKEN. Create it with
+#   printf 'ADMIN_PASSWORD=%s\nSESSION_SECRET=%s\nMETRICS_TOKEN=%s\n' "$(openssl rand -base64 18)" \
+#     "$(openssl rand -hex 32)" "$(openssl rand -hex 24)" > reel.conf && chmod 600 reel.conf
+# Point the domain's DNS A/AAAA record at the server first: Caddy needs it to get the certificate.
+name: reel
+
+services:
+  replay:
+    image: ${REEL_IMAGE:-reel:local}
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    restart: unless-stopped
+    environment:
+      PUBLIC_URL: https://${REEL_DOMAIN:?set REEL_DOMAIN}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in reel.conf}
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in reel.conf}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      TRUST_PROXY: 'true'
+    volumes:
+      - data:/data
+    # Not published: only Caddy reaches it. Prometheus or the CloudWatch agent join this network.
+    expose: ['3000']
+
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    depends_on: [replay]
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    environment:
+      REEL_DOMAIN: ${REEL_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  data:
+  caddy-data:
+  caddy-config:

@@ -1,0 +1,9 @@
+# Diagnostic: keep /data in RAM to tell the app's own limit apart from the disk's. Used with REEL_DATA_TMPFS=1.
+services:
+  replay:
+    volumes: !override
+      - type: tmpfs
+        target: /data
+        tmpfs:
+          size: 2147483648
+          mode: 0o777

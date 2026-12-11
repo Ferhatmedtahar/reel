@@ -1,0 +1,78 @@
+# Reel stress test. Everything here is temporary: run it with ./stress.sh, which removes the containers, volumes,
+# network and images when it is done. The passwords below are throwaway values for this local test only.
+name: reel-stress
+
+services:
+  # The app, limited like a small cloud instance (2 vCPU, 2 GB by default: an EC2 t4g.small / t3.small).
+  replay:
+    build:
+      context: ../..
+      dockerfile: docker/Dockerfile
+    image: reel-stress-replay:local
+    container_name: reel-stress-replay
+    cpus: ${REEL_CPUS:-2}
+    mem_limit: ${REEL_MEM:-2g}
+    environment:
+      PUBLIC_URL: http://localhost:3300
+      ADMIN_PASSWORD: stress-test-password
+      SESSION_SECRET: stress-test-session-secret-0123456789
+      METRICS_TOKEN: stress-test-metrics-token
+      # Visitors come through toxiproxy with an X-Forwarded-For each, like behind a load balancer.
+      TRUST_PROXY: 'true'
+      LOG_LEVEL: warn
+    volumes:
+      - data:/data
+    ports: ['127.0.0.1:3300:3000'] # open the dashboard during the run: http://localhost:3300
+
+  # Network conditions between visitors and the app: latency, jitter, bandwidth (set by run.mjs per NETWORK).
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.12.0
+    container_name: reel-stress-toxiproxy
+
+  # Simulated visitors and an admin reading the dashboard. Started by `stress.sh run`.
+  loadgen:
+    image: node:22-alpine
+    container_name: reel-stress-loadgen
+    profiles: [run]
+    working_dir: /stress
+    command: ['node', 'run.mjs']
+    environment:
+      ADMIN_PASSWORD: stress-test-password
+      METRICS_TOKEN: stress-test-metrics-token
+      STEPS: ${STEPS:-}
+      PROJECTS: ${PROJECTS:-5}
+      REPLAY_SHARE: ${REPLAY_SHARE:-0.2}
+      NETWORK: ${NETWORK:-broadband}
+      REEL_CPUS: ${REEL_CPUS:-2}
+      REEL_MEM: ${REEL_MEM:-2g}
+    volumes:
+      - ./:/stress:ro
+      - ./.out:/out
+    depends_on: [replay, toxiproxy]
+
+  # Optional: watch the run live in Grafana (http://localhost:3301, admin / admin). `MONITORING=1 ./stress.sh all`
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    container_name: reel-stress-prometheus
+    profiles: [monitoring]
+    command: ['--config.file=/etc/prometheus/prometheus.yml', '--storage.tsdb.retention.time=1d']
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./metrics-token:/etc/prometheus/metrics-token:ro
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    container_name: reel-stress-grafana
+    profiles: [monitoring]
+    ports: ['127.0.0.1:3301:3000']
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - ../../examples/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ./grafana-datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
+      - ../../examples/observability/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+    depends_on: [prometheus]
+
+volumes:
+  data:

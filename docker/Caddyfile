@@ -1,0 +1,16 @@
+# Reel behind Caddy: automatic HTTPS (Let's Encrypt) for REEL_DOMAIN, HTTP/2 and HTTP/3, gzip.
+# Caddy sets X-Forwarded-For to the real client IP and ignores what the client sent, so TRUST_PROXY=true is
+# safe with this setup.
+{$REEL_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy replay:3000 {
+		# Keep connections to the app open; the app keeps them 65 s.
+		transport http {
+			keepalive 60s
+		}
+	}
+	log {
+		output stdout
+		format json
+	}
+}

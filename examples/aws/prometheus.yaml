@@ -1,0 +1,11 @@
+# What the CloudWatch agent scrapes. Same format as a Prometheus scrape config.
+global:
+  scrape_interval: 60s
+  scrape_timeout: 10s
+scrape_configs:
+  - job_name: reel
+    metrics_path: /metrics
+    # METRICS_TOKEN from /opt/reel/reel.env, written to this file by setup (see README).
+    bearer_token_file: /etc/cwagent/metrics-token
+    static_configs:
+      - targets: ['replay:3000']

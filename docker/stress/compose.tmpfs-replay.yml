@@ -1,0 +1,9 @@
+# Diagnostic: only the recording files in RAM, the database stays on the disk volume.
+services:
+  replay:
+    volumes:
+      - type: tmpfs
+        target: /data/replay
+        tmpfs:
+          size: 2147483648
+          mode: 0o777

@@ -1,0 +1,11 @@
+# Scrapes the app under test every 5 s. Token matches METRICS_TOKEN in compose.yml (throwaway test value).
+global:
+  scrape_interval: 5s
+scrape_configs:
+  - job_name: replay
+    metrics_path: /metrics
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/metrics-token
+    static_configs:
+      - targets: ['replay:3000']

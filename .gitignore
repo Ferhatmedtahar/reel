@@ -11,3 +11,5 @@ data
 .mcp.json
 docs
 skills-lock.json
+docker/stress/.out
+reel.conf

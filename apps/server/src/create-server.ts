@@ -1,6 +1,6 @@
 import { relative, resolve, join } from 'node:path';
 import { serveStatic } from '@hono/node-server/serve-static';
-import type { Hono } from 'hono';
+import type { Hono, MiddlewareHandler } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
 import { AppModule } from './app.module.ts';
 import { createExceptionFilter, notFoundHandler } from './common/exception-filter.ts';
@@ -13,7 +13,8 @@ const securityHeaders = secureHeaders({
   contentSecurityPolicy: {
     defaultSrc: ["'self'"],
     scriptSrc: ["'self'"],
-    styleSrc: ["'self'"],
+    // 'unsafe-inline' for styles only: the replay player rebuilds recorded pages with inline styles.
+    styleSrc: ["'self'", "'unsafe-inline'"],
     imgSrc: ["'self'", 'data:'],
     connectSrc: ["'self'"],
     objectSrc: ["'none'"],
@@ -22,11 +23,22 @@ const securityHeaders = secureHeaders({
   },
 });
 
+const crossOriginScript: MiddlewareHandler = async (c, next) => {
+  await next();
+  c.header('Cross-Origin-Resource-Policy', 'cross-origin');
+};
+
 /** Builds the whole app. No sockets are opened here, so tests can call `app.request(...)`. */
 export function createServer(options: BootstrapOptions = {}): Application {
   const application = createApplication(AppModule, {
     globalInterceptors: [LoggingInterceptor],
-    beforeRoutes: (app) => app.use('*', securityHeaders),
+    beforeRoutes: (app) => {
+      // Registered first so it runs last: customer sites load the SDK with a <script> tag from their own
+      // origin, which `Cross-Origin-Resource-Policy: same-origin` would block.
+      app.use('/sdk.js', crossOriginScript);
+      app.use('/sdk-replay.js', crossOriginScript);
+      app.use('*', securityHeaders);
+    },
     ...options,
   });
   const { app, container } = application;

@@ -1,0 +1,45 @@
+{
+  "agent": {
+    "metrics_collection_interval": 60,
+    "run_as_user": "root"
+  },
+  "logs": {
+    "metrics_collected": {
+      "prometheus": {
+        "log_group_name": "/reel/metrics",
+        "prometheus_config_path": "/etc/cwagent/prometheus.yaml",
+        "emf_processor": {
+          "metric_declaration_dedup": true,
+          "metric_namespace": "Reel",
+          "metric_declaration": [
+            {
+              "source_labels": ["job"],
+              "label_matcher": "^reel$",
+              "dimensions": [["job"]],
+              "metric_selectors": [
+                "^process_resident_memory_bytes$",
+                "^process_cpu_seconds_total$",
+                "^nodejs_eventloop_lag_p99_seconds$",
+                "^app_db_size_bytes$",
+                "^app_replay_storage_bytes$"
+              ]
+            },
+            {
+              "source_labels": ["job"],
+              "label_matcher": "^reel$",
+              "dimensions": [["job", "status"]],
+              "metric_selectors": ["^app_http_requests_total$"]
+            },
+            {
+              "source_labels": ["job"],
+              "label_matcher": "^reel$",
+              "dimensions": [["job", "endpoint", "result"]],
+              "metric_selectors": ["^app_ingest_batches_total$"]
+            }
+          ]
+        }
+      }
+    },
+    "force_flush_interval": 15
+  }
+}
