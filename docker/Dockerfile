@@ -14,7 +14,6 @@ COPY packages/node/package.json packages/node/
 COPY packages/integration/package.json packages/integration/
 COPY apps/server/package.json apps/server/
 COPY apps/dashboard/package.json apps/dashboard/
-COPY apps/demo/package.json apps/demo/
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 
 COPY tsconfig.base.json vite.config.ts ./
