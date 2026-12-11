@@ -165,6 +165,21 @@ describe('startReplay chunking', () => {
     expect(posted.flatMap((p) => p.body.events).map((e) => e.timestamp)).toEqual([1]);
   });
 
+  // A tab left open past the limit, then used again: the idle rule starts a new session, and that session
+  // must be recorded. The limits are per session, not per page load.
+  it('records a new session on a page that has been open longer than the limit', async () => {
+    startReplay(deps({ maxSessionMinutes: 1 }), fakeRecord);
+    emit(ev(1, 2));
+    await vi.advanceTimersByTimeAsync(90_000); // idle, no events
+    ctx = { session_id: 'sess-2', anon_id: 'anon-1', user_id: null };
+    emit(ev(2)); // first event after the break: switches to the new session
+    emit(ev(3, 2)); // the fresh full snapshot
+    emit(ev(4));
+    await vi.advanceTimersByTimeAsync(1000);
+    const second = posted.filter((p) => p.body.session_id === 'sess-2');
+    expect(second.flatMap((p) => p.body.events).map((e) => e.timestamp)).toEqual([3, 4]);
+  });
+
   it('stop() sends the buffer and ignores later events', async () => {
     const handle = startReplay(deps(), fakeRecord);
     emit(ev(1, 2));

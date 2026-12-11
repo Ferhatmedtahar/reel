@@ -90,7 +90,8 @@ export function startReplay(deps: ReplayDeps, recordFn: RecordFn = record): Repl
   const queue: Chunk[] = [];
   let sending = false;
   let announced = new Set<string>();
-  const startedAt = Date.now();
+  /** Limits are per session: a new session on a long-open page starts a new budget. */
+  let startedAt = Date.now();
   let stopRecording: (() => void) | undefined;
 
   const schedule = (ms: number) => {
@@ -219,6 +220,8 @@ export function startReplay(deps: ReplayDeps, recordFn: RecordFn = record): Repl
         // A new session began. Close the old recording and start the new one with a fresh snapshot.
         takeBuffer();
         current = ctx;
+        startedAt = Date.now();
+        totalBytes = 0;
         recordFn.takeFullSnapshot?.(true);
         return;
       }
