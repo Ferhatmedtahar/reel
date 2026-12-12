@@ -100,7 +100,7 @@ export function ReplayPlayer({ events, markers, startAt, onTime, ref, onAddMark 
         speed: 1,
         skipInactive: true,
         mouseTail: false,
-        // Not recorded, so there is nothing to show: keep the player from trying.
+        // Only when the recording changed a canvas (a project that turned canvas capture on).
         UNSAFE_replayCanvas: false,
         showWarning: false,
       }) as unknown as PlayerApi;

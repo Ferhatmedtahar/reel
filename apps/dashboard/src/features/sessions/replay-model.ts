@@ -40,6 +40,7 @@ export interface Marker {
   offsetMs: number;
   label: string;
   issueId: string | null;
+  detail?: TimelineItem['detail'];
 }
 
 /** Timeline items that fall inside the recording, in order. Events before the recording began clamp to 0. */
@@ -60,6 +61,7 @@ export function toMarkers(
         offsetMs: Math.max(0, offsetMs),
         label: i.label,
         issueId: i.issueId,
+        ...(i.detail ? { detail: i.detail } : {}),
       });
     }
   }

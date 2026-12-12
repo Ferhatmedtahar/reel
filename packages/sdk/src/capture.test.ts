@@ -42,6 +42,8 @@ beforeEach(() => {
         batches.push(JSON.parse(init!.body as string) as Batch);
         return new Response(null, { status: 202 });
       }
+      // The SDK reads its settings from the server on start; that is not a call the page made.
+      if (url.includes('/v1/config')) return new Response(null, { status: 404 });
       pageCalls.push({ url, headers: new Headers(init?.headers) });
       return pageResponse();
     }),

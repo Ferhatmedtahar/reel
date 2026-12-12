@@ -2,6 +2,7 @@ import {
   createProjectBodySchema,
   idParamSchema,
   pageQuerySchema,
+  recordingConfigSchema,
   updateProjectBodySchema,
 } from '@app/shared';
 import { defineController } from '../../core/index.ts';
@@ -28,6 +29,12 @@ export const ProjectsController = defineController(
       }),
       route.patch('/:id', ({ params, body }) => projects.update(params.id, body), {
         schemas: { params: idParamSchema, body: updateProjectBodySchema },
+      }),
+      route.get('/:id/recording', ({ params }) => projects.recording(params.id), {
+        schemas: { params: idParamSchema },
+      }),
+      route.put('/:id/recording', ({ params, body }) => projects.setRecording(params.id, body), {
+        schemas: { params: idParamSchema, body: recordingConfigSchema },
       }),
       route.post('/:id/secret-key', ({ params }) => projects.rotateSecretKey(params.id), {
         schemas: { params: idParamSchema },

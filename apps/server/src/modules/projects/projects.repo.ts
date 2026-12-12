@@ -32,6 +32,9 @@ export const ProjectsRepo = defineProvider('ProjectsRepo', (inject) => {
     findBySecretKeyHash(hash: string): ProjectRow | undefined {
       return db.select().from(projects).where(eq(projects.secretKeyHash, hash)).get();
     },
+    setRecordingConfig(id: string, config: unknown): void {
+      db.update(projects).set({ recordingConfig: config }).where(eq(projects.id, id)).run();
+    },
     setSecretKeyHash(id: string, hash: string): void {
       db.update(projects).set({ secretKeyHash: hash }).where(eq(projects.id, id)).run();
     },

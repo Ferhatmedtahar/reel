@@ -12,7 +12,14 @@ const shared = {
 
 export default defineConfig({
   pack: [
-    { ...shared, entry: { index: 'src/index.ts' }, format: 'esm', outDir: 'dist', clean: true },
+    {
+      ...shared,
+      entry: { index: 'src/index.ts', auto: 'src/auto.ts', next: 'src/next.ts' },
+      format: 'esm',
+      outDir: 'dist',
+      clean: true,
+      dts: true,
+    },
     {
       ...shared,
       entry: { sdk: 'src/script.ts' },

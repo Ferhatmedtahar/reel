@@ -1,3 +1,4 @@
+import { ProjectsService } from '../projects/projects.service.ts';
 import { z } from 'zod';
 import { PROJECT_KEY_HEADER } from '@app/shared';
 import { defineController } from '../../core/index.ts';
@@ -15,6 +16,7 @@ import { ReplayService } from './replay.service.ts';
 /** Public endpoint used by the SDK, guarded exactly like `/v1/e`. */
 export const ReplayIngestController = defineController('/v1', {}, ({ inject, route }) => {
   const replay = inject(ReplayService);
+  const projects = inject(ProjectsService);
   return [
     route.options('/r', ({ http }) => {
       http.header('Access-Control-Allow-Origin', http.req.header('origin') ?? '*');
@@ -32,7 +34,9 @@ export const ReplayIngestController = defineController('/v1', {}, ({ inject, rou
       async ({ http }) => {
         const project = currentProject(http);
         const chunk = await readReplayChunk(http.req.raw);
-        replay.record(project, chunk);
+        // Recording was switched off for this project. An old cached SDK may still send: accept and drop, so it
+        // does not retry. Nothing is stored.
+        if (projects.recording(project.id).recordSessions) replay.record(project, chunk);
         return http.body(null, 202);
       },
       {

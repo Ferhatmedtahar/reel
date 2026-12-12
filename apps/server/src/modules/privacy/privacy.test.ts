@@ -272,6 +272,67 @@ describe('privacy: retention', () => {
   });
 });
 
+describe('privacy: retention per project', () => {
+  let h: Harness;
+  const now = Date.now();
+  beforeEach(async () => {
+    h = await loggedIn();
+  });
+  afterEach(async () => {
+    await h.close();
+  });
+
+  const startedDaysAgo = (projectId: string, n: number, days: number) => {
+    const id = insertSession(h, projectId, n);
+    h.db()
+      .sqlite.prepare('update sessions set started_at = ? where id = ?')
+      .run(now - days * DAY, id);
+    h.db()
+      .sqlite.prepare('update visitors set last_seen = ? where project_id = ?')
+      .run(now - days * DAY, projectId);
+    return id;
+  };
+  const keep = async (projectId: string, body: Record<string, unknown>) => {
+    const res = await h.put(`/api/projects/${projectId}/recording`, body);
+    expect(res.status).toBe(200);
+  };
+  const remaining = () =>
+    h
+      .db()
+      .db.select({ id: sessions.id })
+      .from(sessions)
+      .all()
+      .map((r) => r.id);
+
+  it('a project with a shorter limit loses data sooner, the others follow the server setting', async () => {
+    const a = await json<CreatedProject>(await h.post('/api/projects', { name: 'A' }));
+    const b = await json<CreatedProject>(await h.post('/api/projects', { name: 'B' }));
+    const sa = startedDaysAgo(a.id, 1, 20);
+    const sb = startedDaysAgo(b.id, 1, 20);
+    await keep(a.id, { retention: { eventsDays: 7 } });
+    await h.container.inject(PrivacyService).runRetention(now);
+    expect(remaining()).toEqual([sb]);
+    expect(remaining()).not.toContain(sa);
+  });
+
+  it('a project with a longer limit keeps data the server setting would delete', async () => {
+    const a = await json<CreatedProject>(await h.post('/api/projects', { name: 'A' }));
+    const b = await json<CreatedProject>(await h.post('/api/projects', { name: 'B' }));
+    const sa = startedDaysAgo(a.id, 1, 200);
+    startedDaysAgo(b.id, 1, 200);
+    await keep(a.id, { retention: { eventsDays: 365 } });
+    await h.container.inject(PrivacyService).runRetention(now);
+    expect(remaining()).toEqual([sa]);
+  });
+
+  it('refuses a limit that is not a whole number of days', async () => {
+    const a = await json<CreatedProject>(await h.post('/api/projects', { name: 'A' }));
+    expect(
+      (await h.put(`/api/projects/${a.id}/recording`, { retention: { eventsDays: 0 } })).status,
+    ).toBe(400);
+  });
+});
+
 describe('privacy: password change revokes AI tokens', () => {
   const dir = join(tmpdir(), `privacy-rotate-${Date.now()}`);
   afterEach(() => rmSync(dir, { recursive: true, force: true }));

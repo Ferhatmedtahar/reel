@@ -7,7 +7,8 @@ import { LoggerProvider } from '../../common/logger.ts';
 import { AuthService } from '../auth/auth.service.ts';
 import { OAuthService } from '../oauth/oauth.service.ts';
 import { ReplayStorage } from '../replay/replay-storage.ts';
-import { PrivacyRepo, SLICE, type ReplayRowRef } from './privacy.repo.ts';
+import { ProjectsService } from '../projects/projects.service.ts';
+import { PrivacyRepo, SLICE, type ReplayRowRef, type RetentionScope } from './privacy.repo.ts';
 
 const DAY = 86_400_000;
 
@@ -30,6 +31,7 @@ export const PrivacyService = defineProvider('PrivacyService', (inject) => {
   const config = inject(Config);
   const settings = inject(SettingsService);
   const repo = inject(PrivacyRepo);
+  const projects = inject(ProjectsService);
   const storage = inject(ReplayStorage);
   const auth = inject(AuthService);
   const oauth = inject(OAuthService);
@@ -88,6 +90,59 @@ export const PrivacyService = defineProvider('PrivacyService', (inject) => {
     logger.info({ revoked }, 'admin password changed: AI tokens revoked');
   }
 
+  /** One slice-by-slice retention pass over a scope. Adds what it deleted to `result`. */
+  async function sweep(
+    scope: RetentionScope,
+    replayCutoff: number,
+    eventsCutoff: number,
+    result: RetentionResult,
+  ): Promise<void> {
+    for (;;) {
+      const refs = repo.replayOlderThan(replayCutoff, SLICE, scope);
+      if (refs.length === 0) break;
+      repo.deleteReplayRows(refs);
+      result.replayChunks += refs.length;
+      result.replayFiles += removeFiles(refs);
+      if (refs.length < SLICE) break;
+      await tick();
+    }
+
+    for (const table of ['events', 'requests', 'logs', 'error_occurrences'] as const) {
+      const key = table === 'error_occurrences' ? 'errorOccurrences' : table;
+      for (;;) {
+        const n = repo.sweepOlderThan(table, eventsCutoff, SLICE, scope);
+        result[key] += n;
+        if (n < SLICE) break;
+        await tick();
+      }
+    }
+
+    for (;;) {
+      const ids = repo.sessionsStartedBefore(eventsCutoff, SLICE, scope);
+      if (ids.length === 0) break;
+      const refs = repo.replayRefsOfSessions(ids);
+      repo.deleteSessions(ids);
+      result.sessions += ids.length;
+      result.replayChunks += refs.length;
+      result.replayFiles += removeFiles(refs);
+      if (ids.length < SLICE) break;
+      await tick();
+    }
+
+    for (;;) {
+      const n = repo.deleteOrphanVisitors(eventsCutoff, SLICE, scope);
+      result.visitors += n;
+      if (n < SLICE) break;
+      await tick();
+    }
+    for (;;) {
+      const n = repo.deleteOrphanIssues(eventsCutoff, SLICE, scope);
+      result.issues += n;
+      if (n < SLICE) break;
+      await tick();
+    }
+  }
+
   return {
     /**
      * Erases one person from one project: every visitor row with that user id (or the one anonymous visitor),
@@ -139,8 +194,6 @@ export const PrivacyService = defineProvider('PrivacyService', (inject) => {
      * (their leftover rows cascade), then visitors and issues left with nothing.
      */
     async runRetention(now: number = Date.now()): Promise<RetentionResult> {
-      const replayCutoff = now - settings.number('retentionDaysReplay') * DAY;
-      const eventsCutoff = now - settings.number('retentionDaysEvents') * DAY;
       const result: RetentionResult = {
         events: 0,
         requests: 0,
@@ -152,51 +205,25 @@ export const PrivacyService = defineProvider('PrivacyService', (inject) => {
         replayChunks: 0,
         replayFiles: 0,
       };
+      const globalReplayDays = settings.number('retentionDaysReplay');
+      const globalEventsDays = settings.number('retentionDaysEvents');
 
-      for (;;) {
-        const refs = repo.replayOlderThan(replayCutoff, SLICE);
-        if (refs.length === 0) break;
-        repo.deleteReplayRows(refs);
-        result.replayChunks += refs.length;
-        result.replayFiles += removeFiles(refs);
-        if (refs.length < SLICE) break;
-        await tick();
+      // A project with its own limits gets its own pass. Everyone else shares one pass with the server setting.
+      const overrides = projects.retentionOverrides();
+      for (const p of overrides) {
+        await sweep(
+          { project: p.id },
+          now - (p.replayDays ?? globalReplayDays) * DAY,
+          now - (p.eventsDays ?? globalEventsDays) * DAY,
+          result,
+        );
       }
-
-      for (const table of ['events', 'requests', 'logs', 'error_occurrences'] as const) {
-        const key = table === 'error_occurrences' ? 'errorOccurrences' : table;
-        for (;;) {
-          const n = repo.sweepOlderThan(table, eventsCutoff, SLICE);
-          result[key] += n;
-          if (n < SLICE) break;
-          await tick();
-        }
-      }
-
-      for (;;) {
-        const ids = repo.sessionsStartedBefore(eventsCutoff, SLICE);
-        if (ids.length === 0) break;
-        const refs = repo.replayRefsOfSessions(ids);
-        repo.deleteSessions(ids);
-        result.sessions += ids.length;
-        result.replayChunks += refs.length;
-        result.replayFiles += removeFiles(refs);
-        if (ids.length < SLICE) break;
-        await tick();
-      }
-
-      for (;;) {
-        const n = repo.deleteOrphanVisitors(eventsCutoff, SLICE);
-        result.visitors += n;
-        if (n < SLICE) break;
-        await tick();
-      }
-      for (;;) {
-        const n = repo.deleteOrphanIssues(eventsCutoff, SLICE);
-        result.issues += n;
-        if (n < SLICE) break;
-        await tick();
-      }
+      await sweep(
+        { except: overrides.map((p) => p.id) },
+        now - globalReplayDays * DAY,
+        now - globalEventsDays * DAY,
+        result,
+      );
 
       // Expired OAuth codes, dead tokens and old MCP audit rows (their own retention rules).
       oauth.housekeeping(now);

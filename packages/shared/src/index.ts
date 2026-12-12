@@ -16,6 +16,8 @@ export * from './pins.ts';
 export * from './preferences.ts';
 export * from './privacy.ts';
 export * from './projects.ts';
+export * from './recording.ts';
+export { cleanBody, cleanHeaders } from './network-capture.ts';
 export * from './replay.ts';
 export * from './route.ts';
 export * from './scrub.ts';

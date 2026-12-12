@@ -98,6 +98,12 @@ export const router = createBrowserRouter([
             }),
           },
           {
+            path: 'recording',
+            lazy: async () => ({
+              Component: (await import('../features/recording/recording-page.tsx')).RecordingPage,
+            }),
+          },
+          {
             path: 'settings',
             lazy: async () => ({
               Component: (await import('../features/settings/settings-page.tsx')).SettingsPage,

@@ -11,6 +11,7 @@ import {
   IconRobot,
   IconRoute,
   IconSettings,
+  IconVideo,
   IconUsers,
   IconX,
   type Icon,
@@ -33,6 +34,7 @@ const NAV: { to: string; label: string; icon: Icon }[] = [
   { to: '/sessions', label: 'Sessions', icon: IconPlayerPlay },
   { to: '/users', label: 'Users', icon: IconUsers },
   { to: '/errors', label: 'Errors', icon: IconAlertOctagon },
+  { to: '/recording', label: 'Recording', icon: IconVideo },
   { to: '/alerts', label: 'Alerts', icon: IconBell },
   { to: '/projects', label: 'Projects', icon: IconFolders },
   { to: '/ai', label: 'AI access', icon: IconRobot },
@@ -181,7 +183,7 @@ export function AppShell() {
         <ResizeHandle />
       </aside>
 
-      <main className="min-h-0 min-w-0 flex-1 overflow-auto bg-surface">
+      <main className="min-h-0 min-w-0 flex-1 overflow-auto bg-surface pb-8">
         <Outlet />
       </main>
     </div>

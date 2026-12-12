@@ -1,14 +1,46 @@
 {
   "name": "@app/web",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "description": "Browser SDK: session replay, errors, web vitals and behavior analytics for a self-hosted Replay server.",
+  "license": "UNLICENSED",
+  "files": [
+    "dist",
+    "README.md"
+  ],
   "type": "module",
+  "sideEffects": [
+    "./dist/auto.js",
+    "./dist/next.js",
+    "./src/auto.ts",
+    "./src/next.ts"
+  ],
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./auto": "./src/auto.ts",
+    "./next": "./src/next.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      },
+      "./auto": {
+        "types": "./dist/auto.d.ts",
+        "import": "./dist/auto.js"
+      },
+      "./next": {
+        "types": "./dist/next.d.ts",
+        "import": "./dist/next.js"
+      }
+    },
+    "access": "public"
   },
   "scripts": {
     "build": "vp pack && node scripts/check-size.mjs",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "pack:check": "node scripts/pack-check.mjs",
+    "prepack": "vp pack"
   },
   "dependencies": {
     "@rrweb/record": "2.4.0"

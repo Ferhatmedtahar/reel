@@ -46,6 +46,10 @@ describe('server', () => {
     const csp = (await server().request('/health')).headers.get('content-security-policy') ?? '';
     expect(csp).toContain("style-src 'self' 'unsafe-inline'");
     expect(csp).toContain("script-src 'self'");
+    // The replay player shows the recorded site's own images and fonts.
+    expect(csp).toMatch(/img-src[^;]*https:/);
+    expect(csp).toMatch(/font-src[^;]*https:/);
+    expect(csp).toMatch(/connect-src 'self'(;|$)/);
     expect(csp).not.toMatch(/script-src[^;]*unsafe-inline/);
   });
 

@@ -1,4 +1,4 @@
-import { and, count, eq, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm';
+import { and, count, eq, inArray, isNotNull, isNull, lt, sql, type SQL } from 'drizzle-orm';
 import { defineProvider } from '../../core/index.ts';
 import { Db } from '../../database/database.provider.ts';
 import {
@@ -40,6 +40,19 @@ const SWEPT_SQL: Record<SweptTable, string> = {
   logs: 'logs',
   error_occurrences: 'error_occurrences',
 };
+
+/** A retention pass covers one project (its own limits) or every project except those with their own limits. */
+export type RetentionScope = { project: string } | { except: string[] };
+
+function inScope(column: string, scope?: RetentionScope): SQL {
+  if (!scope) return sql`1 = 1`;
+  if ('project' in scope) return sql`${sql.raw(column)} = ${scope.project}`;
+  if (scope.except.length === 0) return sql`1 = 1`;
+  return sql`${sql.raw(column)} not in (${sql.join(
+    scope.except.map((id) => sql`${id}`),
+    sql`, `,
+  )})`;
+}
 
 export const PrivacyRepo = defineProvider('PrivacyRepo', (inject) => {
   const handle = inject(Db);
@@ -276,7 +289,7 @@ export const PrivacyRepo = defineProvider('PrivacyRepo', (inject) => {
     // in small transactions instead of one long lock.
 
     /** Recording chunks created before the cutoff: rows and the session byte totals move together. */
-    replayOlderThan(cutoff: number, limit: number): ReplayRowRef[] {
+    replayOlderThan(cutoff: number, limit: number, scope?: RetentionScope): ReplayRowRef[] {
       return db
         .select({
           sessionId: replayChunks.sessionId,
@@ -285,7 +298,7 @@ export const PrivacyRepo = defineProvider('PrivacyRepo', (inject) => {
           bytes: replayChunks.bytes,
         })
         .from(replayChunks)
-        .where(lt(replayChunks.createdAt, cutoff))
+        .where(and(lt(replayChunks.createdAt, cutoff), inScope('project_id', scope)))
         .limit(limit)
         .all();
     },
@@ -309,11 +322,11 @@ export const PrivacyRepo = defineProvider('PrivacyRepo', (inject) => {
     },
 
     /** Sessions that started before the cutoff, at most `limit`. */
-    sessionsStartedBefore(cutoff: number, limit: number): string[] {
+    sessionsStartedBefore(cutoff: number, limit: number, scope?: RetentionScope): string[] {
       return db
         .select({ id: sessions.id })
         .from(sessions)
-        .where(lt(sessions.startedAt, cutoff))
+        .where(and(lt(sessions.startedAt, cutoff), inScope('project_id', scope)))
         .limit(limit)
         .all()
         .map((r) => r.id);
@@ -328,32 +341,40 @@ export const PrivacyRepo = defineProvider('PrivacyRepo', (inject) => {
     },
 
     /** Deletes up to `limit` rows older than the cutoff from one swept table. */
-    sweepOlderThan(table: SweptTable, cutoff: number, limit: number): number {
-      const name = SWEPT_SQL[table];
+    sweepOlderThan(
+      table: SweptTable,
+      cutoff: number,
+      limit: number,
+      scope?: RetentionScope,
+    ): number {
+      const name = sql.raw(SWEPT_SQL[table]);
+      // Occurrences carry no project column of their own: their issue does.
+      const tableScope =
+        table === 'error_occurrences'
+          ? sql`issue_id IN (SELECT id FROM issues WHERE ${inScope('project_id', scope)})`
+          : inScope('project_id', scope);
       return db.run(
-        sql.raw(
-          `DELETE FROM ${name} WHERE id IN (SELECT id FROM ${name} WHERE ts < ${Number(cutoff)} LIMIT ${Number(limit)})`,
-        ),
+        sql`DELETE FROM ${name} WHERE id IN (SELECT id FROM ${name} WHERE ts < ${Number(cutoff)} AND ${tableScope} LIMIT ${Number(limit)})`,
       ).changes;
     },
 
     /** Visitors not seen since the cutoff and with no session left. */
-    deleteOrphanVisitors(cutoff: number, limit: number): number {
+    deleteOrphanVisitors(cutoff: number, limit: number, scope?: RetentionScope): number {
       return db.run(
         sql`DELETE FROM visitors WHERE id IN (
               SELECT v.id FROM visitors v
-              WHERE v.last_seen < ${cutoff}
+              WHERE v.last_seen < ${cutoff} AND ${inScope('v.project_id', scope)}
                 AND NOT EXISTS (SELECT 1 FROM sessions s WHERE s.visitor_id = v.id)
               LIMIT ${limit})`,
       ).changes;
     },
 
     /** Issues not seen since the cutoff whose occurrences are all gone. */
-    deleteOrphanIssues(cutoff: number, limit: number): number {
+    deleteOrphanIssues(cutoff: number, limit: number, scope?: RetentionScope): number {
       return db.run(
         sql`DELETE FROM issues WHERE id IN (
               SELECT i.id FROM issues i
-              WHERE i.last_seen < ${cutoff}
+              WHERE i.last_seen < ${cutoff} AND ${inScope('i.project_id', scope)}
                 AND NOT EXISTS (SELECT 1 FROM error_occurrences o WHERE o.issue_id = i.id)
               LIMIT ${limit})`,
       ).changes;

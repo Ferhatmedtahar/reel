@@ -15,7 +15,12 @@ const securityHeaders = secureHeaders({
     scriptSrc: ["'self'"],
     // 'unsafe-inline' for styles only: the replay player rebuilds recorded pages with inline styles.
     styleSrc: ["'self'", "'unsafe-inline'"],
-    imgSrc: ["'self'", 'data:'],
+    // Images, fonts and media of the recorded site load in the replay player, from the site's own origin.
+    // Scripts, connections and frames stay locked to this server. The player runs recordings in a sandbox
+    // without scripts, so these can only fetch resources, never run code.
+    imgSrc: ["'self'", 'data:', 'blob:', 'https:', 'http:'],
+    fontSrc: ["'self'", 'data:', 'https:', 'http:'],
+    mediaSrc: ["'self'", 'data:', 'blob:', 'https:', 'http:'],
     connectSrc: ["'self'"],
     objectSrc: ["'none'"],
     baseUri: ["'self'"],

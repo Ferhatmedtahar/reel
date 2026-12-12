@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
+import { resolveRecordingConfig, recordingConfigSchema, type RecordingConfig } from '@app/shared';
 import type {
   CreatedProject,
   CreateProjectBody,
@@ -41,6 +42,7 @@ export const ProjectsService = defineProvider('ProjectsService', (inject) => {
         retentionDaysEvents: body.retentionDaysEvents ?? 90,
         retentionDaysReplay: body.retentionDaysReplay ?? 30,
         sampleRate: body.sampleRate ?? 1,
+        recordingConfig: null,
         createdAt: Date.now(),
       };
       repo.insert(row);
@@ -83,6 +85,25 @@ export const ProjectsService = defineProvider('ProjectsService', (inject) => {
       this.get(id);
       repo.update(id, body);
       return this.get(id);
+    },
+    /** The project's recording settings, defaults filled in. Served to browsers by `/v1/config`. */
+    recording(id: string): RecordingConfig {
+      const row = repo.findById(id);
+      if (!row) throw new NotFoundException('Project not found');
+      return resolveRecordingConfig(row.recordingConfig);
+    },
+    /** Projects that keep their data for their own number of days. The rest follow the server setting. */
+    retentionOverrides(): { id: string; eventsDays: number | null; replayDays: number | null }[] {
+      return repo
+        .all()
+        .map((row) => ({ id: row.id, ...resolveRecordingConfig(row.recordingConfig).retention }))
+        .filter((p) => p.eventsDays !== null || p.replayDays !== null);
+    },
+    setRecording(id: string, body: unknown): RecordingConfig {
+      this.get(id);
+      const config = recordingConfigSchema.parse(body);
+      repo.setRecordingConfig(id, config);
+      return config;
     },
     remove(id: string): void {
       if (!repo.delete(id)) throw new NotFoundException('Project not found');

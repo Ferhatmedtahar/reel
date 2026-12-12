@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../../shared/api/client.ts';
 import { useManifest } from './api.ts';
-import type { RecordedEvent } from './replay-model.ts';
+import { type RecordedEvent } from './replay-model.ts';
 
 const W = 320;
 const H = 200;

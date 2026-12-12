@@ -161,6 +161,15 @@ describe('replay', () => {
     expect(pre.status).toBe(204);
   });
 
+  it('accepts but stores nothing once recording is switched off for the project', async () => {
+    await setup();
+    await startSession();
+    await h.put(`/api/projects/${project.id}/recording`, { recordSessions: false });
+    const res = await send(chunk(0, [{ type: 4, timestamp: Date.now(), data: {} }]));
+    expect(res.status).toBe(202);
+    expect(h.db().sqlite.prepare('select count(*) n from replay_chunks').get()).toEqual({ n: 0 });
+  });
+
   it('rejects a body over the cap (413) and a zip bomb (413)', async () => {
     await setup();
     await startSession();

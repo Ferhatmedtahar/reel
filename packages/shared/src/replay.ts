@@ -132,6 +132,13 @@ export interface TimelineItem {
   label: string;
   /** For `error`, the issue id, so the viewer can open the issue. */
   issueId: string | null;
+  /** For a browser `request` the project captured details of: headers and bodies, already cleaned. */
+  detail?: {
+    reqHeaders?: Record<string, string>;
+    resHeaders?: Record<string, string>;
+    reqBody?: string;
+    resBody?: string;
+  };
 }
 
 export interface ReplayChunkInfo {

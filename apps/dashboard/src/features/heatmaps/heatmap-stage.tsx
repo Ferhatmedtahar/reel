@@ -6,8 +6,11 @@ import { loadRecording, useManifest } from '../sessions/api.ts';
 import { mergeChunks } from '../sessions/replay-model.ts';
 import { cellRects, heightForCells, NOMINAL_WIDTH, rgbOf, scrollRects } from './heat-model.ts';
 
-/** Wait this long after the pageview before freezing the backdrop, so the page has rendered. */
-const SETTLE_MS = 1500;
+/**
+ * Wait this long after the pageview before freezing the backdrop. Sites animate their content in, so the first
+ * frame is often an empty background; a few seconds in, the page looks like a visitor sees it.
+ */
+const SETTLE_MS = 4000;
 
 interface PlayerApi {
   pause(offset?: number): void;
@@ -65,7 +68,11 @@ function useBackdrop(host: HTMLDivElement | null, snapshot: HeatmapSnapshot | nu
           UNSAFE_replayCanvas: false,
         }) as unknown as PlayerApi;
         const total = player.getMetaData().totalTime;
-        player.pause(Math.min(total, Math.max(0, snapTs - m.firstTs! + SETTLE_MS)));
+        const at = snapTs - m.firstTs!;
+        // Never go past the next full page load of the recording: that would show another page.
+        const nextPage = events.find((e) => e.type === 4 && e.timestamp - m.firstTs! > at + 200);
+        const limit = nextPage ? nextPage.timestamp - m.firstTs! - 50 : total;
+        player.pause(Math.min(total, limit, Math.max(0, at + SETTLE_MS)));
         // Let the frame apply, then measure the whole document and stretch the iframe to it.
         requestAnimationFrame(() => {
           if (!player || ctl.signal.aborted) return;

@@ -64,6 +64,13 @@
       "when": 1796846899832,
       "tag": "0008_m9_events_type_idx",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797006997786,
+      "tag": "0009_m10_recording_config",
+      "breakpoints": true
     }
   ]
 }

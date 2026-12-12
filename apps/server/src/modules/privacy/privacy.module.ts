@@ -4,6 +4,7 @@ import { ConfigModule } from '../../config/config.module.ts';
 import { DatabaseModule } from '../../database/database.module.ts';
 import { AuthModule } from '../auth/auth.module.ts';
 import { OAuthModule } from '../oauth/oauth.module.ts';
+import { ProjectsModule } from '../projects/projects.module.ts';
 import { ReplayModule } from '../replay/replay.module.ts';
 import { SettingsModule } from '../settings/settings.module.ts';
 import { PrivacyController } from './privacy.controller.ts';
@@ -19,6 +20,7 @@ export const PrivacyModule = defineModule({
     DatabaseModule,
     AuthModule,
     OAuthModule,
+    ProjectsModule,
     ReplayModule,
     SettingsModule,
   ],

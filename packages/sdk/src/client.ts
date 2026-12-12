@@ -11,6 +11,13 @@ import {
 import { watchNavigation } from './history.ts';
 import { uuid } from './ids.ts';
 import { Interactions } from './interactions.ts';
+import {
+  cachedConfig,
+  CONFIG_KEY,
+  fetchConfig,
+  matchesUrl,
+  type RecordingConfig,
+} from './remote.ts';
 import { createSessionManager } from './session.ts';
 import { createStore, type Store } from './storage.ts';
 import { Transport } from './transport.ts';
@@ -30,9 +37,24 @@ const ANON = '_app_anon';
 const USER = '_app_uid';
 const OPT_OUT = '_app_optout';
 const REPLAY_SEQ = '_app_rseq';
+/** The session that an event or URL trigger has already started recording. */
+const ARMED = '_app_arm';
 /** The first event of a page load goes out fast so a visit shows up in the dashboard within seconds. */
 const FIRST_SEND_MS = 1000;
 const MAX_PROPS_BYTES = 8 * 1024;
+const BODY_MAX = 4096;
+const CREDENTIAL_HEADER = /auth|cookie|token|secret|key|session|pass/i;
+
+function safeHeaders(h: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(h).slice(0, 30)) {
+    out[k.toLowerCase()] = CREDENTIAL_HEADER.test(k) ? '[redacted]' : String(v).slice(0, 200);
+  }
+  return out;
+}
+
+/** A request may carry captured headers and bodies. */
+const REQUEST_MAX_PROPS_BYTES = 32 * 1024;
 const MAX_TEXT = 1000;
 const MAX_STACK = 4000;
 /** A render loop that throws must not bury the server: at most this many errors a minute. */
@@ -77,6 +99,9 @@ export class Client {
   private interactions: Interactions | null = null;
   private replay: ReplayHandle | null = null;
   private replayStarting = false;
+  /** Dashboard settings: the cached copy at first, replaced by the fresh one once it arrives. */
+  private remote!: RecordingConfig;
+  private remoteLoaded = false;
 
   constructor(
     private readonly opts: InitOptions,
@@ -84,6 +109,7 @@ export class Client {
   ) {
     const respectDnt = opts.respectDoNotTrack ?? true;
     this.active = !(respectDnt && doNotTrack()) && this.store.get(OPT_OUT) !== '1';
+    this.remote = cachedConfig(this.store);
     this.anonId = this.store.get(ANON) ?? '';
     this.userId = this.store.get(USER);
     this.transport = new Transport({
@@ -120,8 +146,15 @@ export class Client {
     if (this.opts.errors ?? true) {
       this.cleanups.push(watchErrors((e) => this.onError(e), this.opts.captureConsole ?? false));
     }
-    const consoleMethods = this.opts.console ?? ['error', 'warn'];
-    if (consoleMethods && consoleMethods.length > 0) {
+    // Dashboard switch first (off means off); then the levels: ones listed in code win, else the dashboard's.
+    // Wrapping a console method costs a little on every call, so only the levels in use are wrapped, using the
+    // cached settings (the fresh copy applies from the next page load).
+    const remoteLogs = this.remote.consoleLogs;
+    const consoleMethods =
+      !remoteLogs.enabled || this.opts.console === false
+        ? []
+        : (this.opts.console ?? remoteLogs.levels);
+    if (consoleMethods.length > 0) {
       this.cleanups.push(
         watchConsole(consoleMethods, (level, message) => this.onConsole(level, message)),
       );
@@ -144,12 +177,17 @@ export class Client {
           propagate: (url) =>
             targets.some((t) => (typeof t === 'string' ? url.startsWith(t) : t.test(url))),
           onRequest: (r) => this.onRequest(r),
+          capture: () => ({
+            headers: this.remote.network.headers,
+            request: this.remote.network.requestBody,
+            response: this.remote.network.responseBody,
+          }),
           onStart: () => this.interactions?.noteNetwork(),
         }),
       );
     }
     this.pageview(true);
-    this.startReplay();
+    void this.loadRemote();
   }
 
   stop(): void {
@@ -171,6 +209,12 @@ export class Client {
   track(name: string, props?: Props): void {
     if (!this.active || !name) return;
     this.add('custom', { name: String(name).slice(0, 200), ...(props ? { props } : {}) });
+    // An event trigger starts recording from this moment, for the rest of the session.
+    const sessionId = this.session.peek();
+    if (sessionId && this.remote.conditions.eventTriggers.includes(name)) {
+      this.store.set(ARMED, sessionId);
+      this.syncReplay();
+    }
   }
 
   captureException(error: unknown, extra?: Props): void {
@@ -214,7 +258,7 @@ export class Client {
       if (!this.stopNavigation) this.start();
       else {
         this.pageview(true);
-        this.startReplay();
+        this.syncReplay();
       }
     }
   }
@@ -225,18 +269,53 @@ export class Client {
 
   // ---- internals ----
 
-  /**
-   * Sampling is decided per session from the session id, so every page of one visit agrees and no state is
-   * stored. The recorder is fetched only when this session is sampled in.
-   */
+  /** Fetches fresh settings once per page load. Recording waits for it (up to 2.5 s), everything else does not. */
+  private async loadRemote(): Promise<void> {
+    const fresh = await fetchConfig(this.opts.host, this.opts.key);
+    if (fresh) {
+      this.remote = fresh;
+      this.store.set(CONFIG_KEY, JSON.stringify(fresh));
+    }
+    this.remoteLoaded = true;
+    this.syncReplay();
+  }
+
+  /** Is this the moment to record? Combines the dashboard settings with what the page's code allows. */
+  private replayWanted(): boolean {
+    const code = this.opts.replay;
+    const c = this.remote.conditions;
+    if (code === false || !this.remote.recordSessions) return false;
+    const href = globalThis.location.href.split('#')[0] ?? '';
+    if (matchesUrl(c.urlBlock, href)) return false;
+    // Sampling is decided per session from the session id, so every page of one visit agrees.
+    const sessionId = this.session.peek();
+    const rate = Math.min(1, Math.max(0, Math.min(code?.sampleRate ?? 1, c.sampleRate)));
+    if (!sessionId || sampleValue(sessionId) >= rate) return false;
+    if (c.urlAllow.length === 0 && c.eventTriggers.length === 0) return true;
+    if (this.store.get(ARMED) === sessionId) return true;
+    if (matchesUrl(c.urlAllow, href)) {
+      this.store.set(ARMED, sessionId);
+      return true;
+    }
+    return false;
+  }
+
+  /** Starts or stops the recorder to match `replayWanted()`. Called on load, navigation and event triggers. */
+  private syncReplay(): void {
+    if (!this.remoteLoaded || !this.active) return;
+    const want = this.replayWanted();
+    if (want && !this.replay) this.startReplay();
+    else if (!want && this.replay) {
+      this.replay.stop();
+      this.replay = null;
+    }
+  }
+
   private startReplay(): void {
     const cfg = this.opts.replay;
     if (cfg === false || !this.loadReplay || this.replay || this.replayStarting || !this.active)
       return;
     if (typeof MutationObserver === 'undefined') return;
-    const rate = Math.min(1, Math.max(0, cfg?.sampleRate ?? 1));
-    const sessionId = this.session.peek();
-    if (!sessionId || sampleValue(sessionId) >= rate) return;
     this.replayStarting = true;
     const endpoint = `${this.opts.host.replace(/\/+$/, '')}/v1/r`;
     this.loadReplay()
@@ -251,7 +330,13 @@ export class Client {
           },
           flushEvents: () => this.transport.flush(),
           nextSeq: (id) => this.nextReplaySeq(id),
-          maxSessionMinutes: cfg?.maxSessionMinutes ?? 60,
+          maxSessionMinutes: Math.min(
+            cfg?.maxSessionMinutes ?? 60,
+            this.remote.conditions.maxSessionMinutes,
+          ),
+          minDurationMs: this.remote.conditions.minDurationSeconds * 1000,
+          canvas: this.remote.canvas,
+          privacy: this.remote.privacy,
           maxBytes: cfg?.maxBytes ?? 10 * 1024 * 1024,
           log: (...a) => this.log(...a),
         });
@@ -306,6 +391,8 @@ export class Client {
 
   private onRequest(r: RequestInfo): void {
     if (!this.active) return;
+    const net = this.remote.network;
+    if (!net.timings || matchesUrl(net.ignoreUrls, r.target)) return;
     if ((r.status === 0 || r.status >= 400) && r.requestId) {
       this.lastFailedRequest = { id: r.requestId, at: Date.now() };
     }
@@ -316,7 +403,20 @@ export class Client {
       duration_ms: r.durationMs,
       ...(r.requestId ? { request_id: r.requestId } : {}),
       ...(r.traceId ? { trace_id: r.traceId } : {}),
+      ...this.detailProps(r, net),
     });
+  }
+
+  /** Headers and bodies the project switched on. Credential headers never leave the page; the server scrubs the rest. */
+  private detailProps(r: RequestInfo, net: RecordingConfig['network']): Props {
+    const d = r.detail;
+    if (!d) return {};
+    const out: Props = {};
+    if (net.headers && d.reqHeaders) out.req_headers = safeHeaders(d.reqHeaders);
+    if (net.headers && d.resHeaders) out.res_headers = safeHeaders(d.resHeaders);
+    if (net.requestBody && d.reqBody) out.req_body = d.reqBody.slice(0, BODY_MAX);
+    if (net.responseBody && d.resBody) out.res_body = d.resBody.slice(0, BODY_MAX);
+    return out;
   }
 
   private ensureAnon(): void {
@@ -332,7 +432,12 @@ export class Client {
 
   private add(type: WireEvent['type'], props: Props, href?: string): void {
     try {
-      const max = type === 'interaction_summary' ? SUMMARY_MAX_PROPS_BYTES : MAX_PROPS_BYTES;
+      const max =
+        type === 'interaction_summary'
+          ? SUMMARY_MAX_PROPS_BYTES
+          : type === 'request'
+            ? REQUEST_MAX_PROPS_BYTES
+            : MAX_PROPS_BYTES;
       if (JSON.stringify(props).length > max) {
         this.log('props too large, dropped for', type);
         props = {};
@@ -364,6 +469,7 @@ export class Client {
     if (!this.active || this.currentPath() === this.lastUrl) return;
     this.leave(false);
     this.pageview(false);
+    this.syncReplay();
   }
 
   private pageview(initial: boolean): void {

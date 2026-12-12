@@ -61,7 +61,10 @@ async function toServer(url: string, init: RequestInit, origin = 'https://shop.t
     headers,
     body,
   });
-  sent.push({ url, status: res.status, encoding: headers['content-encoding'] ?? null });
+  // The SDK also reads its settings (GET /v1/config) on start; `sent` lists the data it uploads.
+  if (u.pathname !== '/v1/config') {
+    sent.push({ url, status: res.status, encoding: headers['content-encoding'] ?? null });
+  }
   return res;
 }
 
@@ -110,7 +113,7 @@ beforeEach(async () => {
   setUrl('https://shop.test/');
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     const res = await toServer(url, init);
-    if (loseAnswers > 0) {
+    if (loseAnswers > 0 && !String(url).includes('/v1/config')) {
       loseAnswers -= 1;
       return new Response(null, { status: 503 }); // the server stored it, but the browser never heard
     }
@@ -332,6 +335,8 @@ describe('replay (acceptance for M4)', () => {
 
   it('an error opens the player within 2 s before it, with the recording ready and the alert linking to it', async () => {
     setUrl('https://shop.test/cart');
+    // Recording starts once the SDK has its settings, so wait for this test's own recorder.
+    emit = undefined as never;
     client = new Client({ key: project.publicKey, host: 'https://analytics.test' }, loader);
     client.start();
     await vi.waitFor(() => expect(emit).toBeDefined());

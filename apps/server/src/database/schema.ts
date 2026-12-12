@@ -28,6 +28,8 @@ export const projects = sqliteTable(
     retentionDaysEvents: integer('retention_days_events').notNull().default(90),
     retentionDaysReplay: integer('retention_days_replay').notNull().default(30),
     sampleRate: real('sample_rate').notNull().default(1),
+    /** Recording settings (see `recordingConfigSchema`). Null: the defaults. */
+    recordingConfig: text('recording_config', { mode: 'json' }).$type<unknown>(),
     createdAt: integer('created_at').notNull(),
   },
   (t) => [index('projects_created_idx').on(t.createdAt, t.id)],

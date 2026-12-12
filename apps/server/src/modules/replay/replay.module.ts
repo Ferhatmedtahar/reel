@@ -1,3 +1,4 @@
+import { ProjectsModule } from '../projects/projects.module.ts';
 import { ConfigModule } from '../../config/config.module.ts';
 import { defineModule } from '../../core/index.ts';
 import { DatabaseModule } from '../../database/database.module.ts';
@@ -10,7 +11,7 @@ import { ReplayStorage } from './replay-storage.ts';
 
 export const ReplayModule = defineModule({
   name: 'ReplayModule',
-  imports: [ConfigModule, DatabaseModule, AuthModule, IngestModule],
+  imports: [ConfigModule, DatabaseModule, AuthModule, IngestModule, ProjectsModule],
   providers: [ReplayStorage, ReplayRepo, ReplayService],
   controllers: [ReplayIngestController, ReplayReadController],
   exports: [ReplayService, ReplayStorage],

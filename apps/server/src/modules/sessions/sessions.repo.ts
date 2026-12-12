@@ -71,6 +71,19 @@ const toItem = (r: Row): SessionListItem => ({
   flags: r.flags,
 });
 
+const isStringMap = (v: unknown): v is Record<string, string> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** The captured headers and bodies of a `request` event, if the project kept any. */
+function detailOf(props: Record<string, unknown>): TimelineItem['detail'] {
+  const d: NonNullable<TimelineItem['detail']> = {};
+  if (isStringMap(props.req_headers)) d.reqHeaders = props.req_headers;
+  if (isStringMap(props.res_headers)) d.resHeaders = props.res_headers;
+  if (typeof props.req_body === 'string') d.reqBody = props.req_body;
+  if (typeof props.res_body === 'string') d.resBody = props.res_body;
+  return Object.keys(d).length > 0 ? d : undefined;
+}
+
 const str = (v: unknown, max = 160): string => (typeof v === 'string' ? v.slice(0, max) : '');
 
 function labelOf(type: string, route: string, props: Record<string, unknown>): string {
@@ -311,7 +324,11 @@ export const SessionsRepo = defineProvider('SessionsRepo', (inject) => {
             sql`(${events.type} in ('pageview','error','rage_click','dead_click','custom')
               or (${events.type} = 'request' and (
                 coalesce(json_extract(${events.props}, '$.status'), 0) = 0
-                or coalesce(json_extract(${events.props}, '$.status'), 0) >= 400)))`,
+                or coalesce(json_extract(${events.props}, '$.status'), 0) >= 400
+                or json_extract(${events.props}, '$.req_headers') is not null
+                or json_extract(${events.props}, '$.res_headers') is not null
+                or json_extract(${events.props}, '$.req_body') is not null
+                or json_extract(${events.props}, '$.res_body') is not null)))`,
           ),
         )
         .orderBy(sql`${events.ts} asc, ${events.id} asc`)
@@ -323,6 +340,7 @@ export const SessionsRepo = defineProvider('SessionsRepo', (inject) => {
         ts: r.ts,
         label: labelOf(r.type, r.route ?? '', r.props),
         issueId: r.issueId ?? null,
+        ...(r.type === 'request' && detailOf(r.props) ? { detail: detailOf(r.props) } : {}),
       }));
     },
   };

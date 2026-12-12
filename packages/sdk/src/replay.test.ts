@@ -40,6 +40,9 @@ function deps(patch: Partial<ReplayDeps> = {}): ReplayDeps {
     nextSeq: () => seq++,
     maxSessionMinutes: 60,
     maxBytes: 10_000_000,
+    minDurationMs: 0,
+    canvas: { enabled: false, fps: 4 },
+    privacy: { maskAllInputs: true, maskAllText: false, maskSelectors: [], blockSelectors: [] },
     log: () => {},
     ...patch,
   };
@@ -342,5 +345,81 @@ describe('Client integration', () => {
     await vi.advanceTimersByTimeAsync(0);
     const d2 = (second.startReplayFn.mock.calls[0] as unknown as [ReplayDeps])[0];
     expect(d2.nextSeq(id)).toBe(2);
+  });
+});
+
+describe('startReplay settings', () => {
+  it('holds everything until the minimum duration, then sends it all', async () => {
+    startReplay(deps({ minDurationMs: 8000 }), fakeRecord);
+    emit(ev(1, 2));
+    emit(ev(2));
+    await vi.advanceTimersByTimeAsync(7000);
+    expect(posted).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(posted).toHaveLength(1);
+    expect(posted[0]!.body.events).toHaveLength(2);
+  });
+
+  it('drops a visit that ends before the minimum duration', async () => {
+    const handle = startReplay(deps({ minDurationMs: 8000 }), fakeRecord);
+    emit(ev(1, 2));
+    await vi.advanceTimersByTimeAsync(2000);
+    handle.stop();
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(posted).toHaveLength(0);
+  });
+
+  it('turns canvas on only when asked, and passes the frame rate', () => {
+    startReplay(deps({ canvas: { enabled: true, fps: 7 } }), fakeRecord);
+    const on = vi.mocked(fakeRecord).mock.calls.at(-1)![0] as Record<string, unknown>;
+    expect(on.recordCanvas).toBe(true);
+    expect(on.sampling).toMatchObject({ canvas: 7 });
+    startReplay(deps(), fakeRecord);
+    const off = vi.mocked(fakeRecord).mock.calls.at(-1)![0] as Record<string, unknown>;
+    expect(off.recordCanvas).toBe(false);
+    expect(off.sampling).not.toHaveProperty('canvas');
+  });
+
+  it('masking: all inputs and passwords by default; extra selectors only add; card fields are always blocked', () => {
+    startReplay(deps(), fakeRecord);
+    const base = vi.mocked(fakeRecord).mock.calls.at(-1)![0] as Record<string, unknown>;
+    expect(base).toMatchObject({ maskAllInputs: true, maskInputOptions: { password: true } });
+    expect(String(base.maskTextSelector)).toContain('[data-pt-mask]');
+    expect(String(base.blockSelector)).toContain('input[autocomplete^="cc-"]');
+
+    startReplay(
+      deps({
+        privacy: {
+          maskAllInputs: false,
+          maskAllText: true,
+          maskSelectors: ['.pii'],
+          blockSelectors: ['#ad'],
+        },
+      }),
+      fakeRecord,
+    );
+    const loose = vi.mocked(fakeRecord).mock.calls.at(-1)![0] as Record<string, unknown>;
+    expect(loose).toMatchObject({
+      maskAllInputs: false,
+      maskInputOptions: { password: true },
+      maskTextSelector: '*',
+    });
+    expect(String(loose.blockSelector)).toContain('input[autocomplete^="cc-"]');
+    expect(String(loose.blockSelector)).toContain('#ad');
+
+    startReplay(
+      deps({
+        privacy: {
+          maskAllInputs: true,
+          maskAllText: false,
+          maskSelectors: ['.pii'],
+          blockSelectors: [],
+        },
+      }),
+      fakeRecord,
+    );
+    const extra = vi.mocked(fakeRecord).mock.calls.at(-1)![0] as Record<string, unknown>;
+    expect(String(extra.maskTextSelector)).toContain('[data-pt-mask]');
+    expect(String(extra.maskTextSelector)).toContain('.pii');
   });
 });

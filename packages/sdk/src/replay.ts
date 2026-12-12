@@ -19,6 +19,8 @@ const CHECKOUT_MS = 60_000;
  */
 export const MASK_SELECTOR = '[data-pt-mask], [autocomplete^="cc-"]';
 export const BLOCK_SELECTOR = '[data-pt-block]';
+/** Payment card fields are never recorded, whatever the project's masking settings say. */
+export const CARD_FIELD_SELECTOR = 'input[autocomplete^="cc-"]';
 
 /**
  * Browser extensions (autofill, job tools, password managers, grammar checkers) inject their own panels into the
@@ -47,6 +49,15 @@ export interface ReplayDeps {
   nextSeq(sessionId: string): number;
   maxSessionMinutes: number;
   maxBytes: number;
+  /** Nothing is uploaded until the session has lasted this long. A shorter visit is dropped. */
+  minDurationMs: number;
+  canvas: { enabled: boolean; fps: number };
+  privacy: {
+    maskAllInputs: boolean;
+    maskAllText: boolean;
+    maskSelectors: string[];
+    blockSelectors: string[];
+  };
   log(...args: unknown[]): void;
 }
 
@@ -194,6 +205,17 @@ export function startReplay(deps: ReplayDeps, recordFn: RecordFn = record): Repl
       clearTimeout(timer);
       timer = undefined;
     }
+    // A visit shorter than the minimum is never uploaded: keep buffering, and drop the buffer if the page ends.
+    const wait = deps.minDurationMs - (Date.now() - startedAt);
+    if (wait > 0 && !stopped) {
+      schedule(wait);
+      return;
+    }
+    if (wait > 0) {
+      events = [];
+      bufferBytes = 0;
+      return;
+    }
     takeBuffer();
     await drain(leaving);
   }
@@ -240,13 +262,28 @@ export function startReplay(deps: ReplayDeps, recordFn: RecordFn = record): Repl
       void isCheckout;
     },
     checkoutEveryNms: CHECKOUT_MS,
-    sampling: { mousemove: 50, scroll: 150, input: 'last' },
-    maskAllInputs: true,
+    sampling: {
+      mousemove: 50,
+      scroll: 150,
+      input: 'last',
+      ...(deps.canvas.enabled ? { canvas: deps.canvas.fps } : {}),
+    },
+    maskAllInputs: deps.privacy.maskAllInputs,
     maskInputOptions: { password: true },
-    maskTextSelector: MASK_SELECTOR,
-    blockSelector: `${BLOCK_SELECTOR}, ${EXTENSION_SELECTOR}`,
+    // Everything below only adds masking or blocking. Card fields and passwords are covered either way:
+    // passwords by `maskInputOptions`, card fields by being blocked when inputs are not masked wholesale.
+    maskTextSelector: deps.privacy.maskAllText
+      ? '*'
+      : [MASK_SELECTOR, ...deps.privacy.maskSelectors].join(', '),
+    blockSelector: [
+      BLOCK_SELECTOR,
+      EXTENSION_SELECTOR,
+      CARD_FIELD_SELECTOR,
+      ...deps.privacy.blockSelectors,
+    ].join(', '),
     recordCrossOriginIframes: false,
-    recordCanvas: false,
+    recordCanvas: deps.canvas.enabled,
+    dataURLOptions: { type: 'image/webp', quality: 0.6 },
   });
   stopRecording = stopFn ?? undefined;
   document.addEventListener('visibilitychange', onHidden);
