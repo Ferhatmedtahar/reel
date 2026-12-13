@@ -2,7 +2,7 @@
   "name": "@app/node",
   "version": "0.1.0",
   "description": "Server SDK: errors, requests and logs from Node, edge, Lambda and Workers backends.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "files": [
     "dist",
     "README.md"

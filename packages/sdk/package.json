@@ -2,7 +2,7 @@
   "name": "@app/web",
   "version": "0.1.0",
   "description": "Browser SDK: session replay, errors, web vitals and behavior analytics for a self-hosted Replay server.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "files": [
     "dist",
     "README.md"

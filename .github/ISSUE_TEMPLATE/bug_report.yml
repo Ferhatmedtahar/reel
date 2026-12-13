@@ -1,0 +1,68 @@
+name: Bug report
+description: Something does not work the way it should.
+title: 'bug: '
+labels: [bug, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. **Do not post secrets** (`sk_` keys, passwords, tokens) or private visitor data here.
+        If this is a security problem, do not open an issue. Use a [private security report](https://github.com/Ferhatmedtahar/session-replay/security/advisories/new).
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where does it happen?
+      options:
+        - Dashboard
+        - Replay player
+        - Browser SDK (@app/web)
+        - Setup command (setup.js)
+        - Server SDK (@app/node)
+        - Server, ingest or API
+        - Docker or deployment
+        - Docs
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to ...
+        2. Click ...
+        3. See ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Reel version or commit
+      placeholder: e.g. 0.1.0 or a commit hash
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: How you run it, and what the site is built with.
+      placeholder: |
+        - Run with: docker compose / docker run / other
+        - Host OS:
+        - Browser and version:
+        - Site framework (Next.js, Vite, plain HTML, ...):
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs and screenshots
+      description: Server logs, the browser console, a screenshot. Remove anything private first.
+      render: shell
