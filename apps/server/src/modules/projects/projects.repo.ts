@@ -1,9 +1,9 @@
-import { desc, eq } from 'drizzle-orm';
+import { desc, eq, max } from 'drizzle-orm';
 import type { Page } from '@app/shared';
 import { defineProvider } from '../../core/index.ts';
 import { Db } from '../../database/database.provider.ts';
 import { decodeCursor, keysetBefore, toPage } from '../../database/keyset.ts';
-import { projects } from '../../database/schema.ts';
+import { events, projects } from '../../database/schema.ts';
 
 export type ProjectRow = typeof projects.$inferSelect;
 export type ProjectPatch = Partial<
@@ -31,6 +31,16 @@ export const ProjectsRepo = defineProvider('ProjectsRepo', (inject) => {
     },
     findBySecretKeyHash(hash: string): ProjectRow | undefined {
       return db.select().from(projects).where(eq(projects.secretKeyHash, hash)).get();
+    },
+    /** When the project's newest event happened, or null when nothing has arrived yet. */
+    lastEventAt(id: string): number | null {
+      return (
+        db
+          .select({ ts: max(events.ts) })
+          .from(events)
+          .where(eq(events.projectId, id))
+          .get()?.ts ?? null
+      );
     },
     setRecordingConfig(id: string, config: unknown): void {
       db.update(projects).set({ recordingConfig: config }).where(eq(projects.id, id)).run();

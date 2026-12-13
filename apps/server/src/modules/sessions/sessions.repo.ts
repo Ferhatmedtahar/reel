@@ -67,6 +67,7 @@ const toItem = (r: Row): SessionListItem => ({
   anonId: r.anonId,
   device: r.device,
   browser: r.browser,
+  os: r.os,
   hasReplay: r.replayFirstTs !== null,
   flags: r.flags,
 });

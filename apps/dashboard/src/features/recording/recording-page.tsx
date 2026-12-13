@@ -5,7 +5,7 @@ import { Link } from 'react-router';
 import { Button } from '../../shared/ui/button.tsx';
 import { Section } from '../../shared/ui/section.tsx';
 import { StateView } from '../../shared/ui/state-view.tsx';
-import { InstallSnippet } from '../projects/install-snippet.tsx';
+import { InstallPanel } from '../projects/install-panel.tsx';
 import { AnalyticsPage } from '../scope/analytics-page.tsx';
 import { useRecording, useSaveRecording } from './api.ts';
 import { Group, ListEditor, NumberField, ToggleRow } from './fields.tsx';
@@ -42,7 +42,7 @@ function ReplayPanel({ project, config, set }: PanelProps) {
       />
       <div className="flex flex-col gap-2">
         <p className="text-sm font-medium">Install</p>
-        <InstallSnippet publicKey={project.publicKey} />
+        <InstallPanel projectId={project.id} publicKey={project.publicKey} />
         <p className="text-xs text-muted">
           Only the key goes in the page. Every setting on this screen is read from here, so changing
           it needs no code change or redeploy. Visitors pick it up on their next page load (within

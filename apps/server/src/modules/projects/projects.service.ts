@@ -92,6 +92,11 @@ export const ProjectsService = defineProvider('ProjectsService', (inject) => {
       if (!row) throw new NotFoundException('Project not found');
       return resolveRecordingConfig(row.recordingConfig);
     },
+    /** Has the site started sending? Drives the "waiting for events" badge in the install panel. */
+    status(id: string): { lastEventAt: number | null } {
+      this.get(id);
+      return { lastEventAt: repo.lastEventAt(id) };
+    },
     /** Projects that keep their data for their own number of days. The rest follow the server setting. */
     retentionOverrides(): { id: string; eventsDays: number | null; replayDays: number | null }[] {
       return repo

@@ -25,6 +25,7 @@ import {
 } from './api.ts';
 import { ReplayPlayer, type PlayerHandle } from './replay-player.tsx';
 import { initialSeek, mergeChunks, seekTargetFor, toMarkers, type Marker } from './replay-model.ts';
+import { ClientIcons, clientLabel } from './client-icons.tsx';
 import { TimelinePanel } from './timeline-panel.tsx';
 import { useAnonymize } from '../privacy/api.ts';
 
@@ -258,7 +259,10 @@ export function SessionPage() {
             </h1>
             <p className="mt-1 text-sm text-muted">
               <time title={isoUtc(s.startedAt)}>{formatDateTime(s.startedAt)}</time> ·{' '}
-              {[s.browser, s.os, s.device].filter(Boolean).join(' · ') || 'Unknown device'}
+              <span className="inline-flex items-center gap-2 align-middle">
+                <ClientIcons browser={s.browser} os={s.os} device={s.device} />
+                {clientLabel(s)}
+              </span>
               {s.userId ? (
                 <>
                   {' · '}

@@ -30,6 +30,9 @@ export const ProjectsController = defineController(
       route.patch('/:id', ({ params, body }) => projects.update(params.id, body), {
         schemas: { params: idParamSchema, body: updateProjectBodySchema },
       }),
+      route.get('/:id/status', ({ params }) => projects.status(params.id), {
+        schemas: { params: idParamSchema },
+      }),
       route.get('/:id/recording', ({ params }) => projects.recording(params.id), {
         schemas: { params: idParamSchema },
       }),

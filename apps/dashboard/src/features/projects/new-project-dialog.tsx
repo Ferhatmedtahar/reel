@@ -4,7 +4,7 @@ import { Field } from '@base-ui/react/field';
 import { useState, type FormEvent } from 'react';
 import { Button } from '../../shared/ui/button.tsx';
 import { useCreateProject } from './api.ts';
-import { InstallSnippet } from './install-snippet.tsx';
+import { InstallPanel } from './install-panel.tsx';
 import { KeyRow } from './key-row.tsx';
 
 export function NewProjectDialog() {
@@ -53,7 +53,7 @@ export function NewProjectDialog() {
               />
               <div className="flex flex-col gap-1.5">
                 <span className="text-sm font-medium">Install</span>
-                <InstallSnippet publicKey={created.publicKey} />
+                <InstallPanel projectId={created.id} publicKey={created.publicKey} />
               </div>
               <KeyRow
                 label="Secret key"

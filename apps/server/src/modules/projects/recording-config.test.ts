@@ -163,4 +163,23 @@ describe('recording settings', () => {
       expect(props).not.toHaveProperty('res_body');
     });
   });
+
+  describe('install status', () => {
+    const status = (id = project.id) => h.get(`/api/projects/${id}/status`);
+
+    it('is empty until the site sends its first event, then reports when', async () => {
+      expect(await json<{ lastEventAt: number | null }>(await status())).toEqual({
+        lastEventAt: null,
+      });
+      const ts = Date.now();
+      await ingest(h, project.publicKey, { events: [{ ts }] });
+      const after = await json<{ lastEventAt: number | null }>(await status());
+      expect(after.lastEventAt).toBeGreaterThan(ts - 5000);
+    });
+
+    it('needs a login and a real project', async () => {
+      expect((await h.get(`/api/projects/${project.id}/status`, { auth: false })).status).toBe(401);
+      expect((await status('nope')).status).toBe(404);
+    });
+  });
 });

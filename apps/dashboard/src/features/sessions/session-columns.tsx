@@ -10,6 +10,7 @@ import {
   personName,
 } from '../../shared/format.ts';
 import { columnsFor, OPEN_LINK, WATCH_LINK } from '../../shared/ui/data-table.tsx';
+import { ClientIcons } from './client-icons.tsx';
 import { SessionPreview } from './replay-preview.tsx';
 
 const col = columnsFor<SessionListItem>();
@@ -46,8 +47,9 @@ export function sessionColumns(anonymize: boolean) {
         return (
           <span className="block min-w-0 max-w-72">
             <span className="block truncate font-semibold">{personName(s, anonymize)}</span>
-            <span className="block truncate text-xs text-muted">
-              {[s.entryRoute, s.browser, s.device].filter(Boolean).join(' · ') || '-'}
+            <span className="mt-0.5 flex items-center gap-2">
+              <ClientIcons browser={s.browser} os={s.os} device={s.device} />
+              <span className="truncate text-xs text-muted">{s.entryRoute ?? '-'}</span>
             </span>
             {s.flags.length > 0 ? (
               <span className="mt-1 flex flex-wrap gap-1">

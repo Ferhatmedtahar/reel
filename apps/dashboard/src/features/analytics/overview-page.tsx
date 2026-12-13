@@ -19,7 +19,7 @@ import { Button } from '../../shared/ui/button.tsx';
 import { Stat, StatSkeleton } from '../../shared/ui/stat.tsx';
 import { StateView } from '../../shared/ui/state-view.tsx';
 import { RecentSessions } from '../sessions/recent-sessions.tsx';
-import { InstallSnippet } from '../projects/install-snippet.tsx';
+import { InstallPanel } from '../projects/install-panel.tsx';
 import { AnalyticsPage } from '../scope/analytics-page.tsx';
 import { useOverview } from './api.ts';
 
@@ -184,7 +184,7 @@ function OverviewBody({
               description="Add the script to your site. The first visit shows up here within seconds."
             />
             <div className="mx-auto mt-2 max-w-xl">
-              <InstallSnippet publicKey={publicKey} />
+              <InstallPanel projectId={projectId} publicKey={publicKey} />
             </div>
           </div>
         ) : (

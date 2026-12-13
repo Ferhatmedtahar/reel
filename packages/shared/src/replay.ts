@@ -85,6 +85,7 @@ export interface SessionListItem {
   anonId: string;
   device: string | null;
   browser: string | null;
+  os: string | null;
   hasReplay: boolean;
   flags: string[];
 }
@@ -105,7 +106,6 @@ export interface SessionDetail extends SessionListItem {
   exitRoute: string | null;
   clicks: number;
   deadClicks: number;
-  os: string | null;
   viewportW: number | null;
   viewportH: number | null;
   /** Server-clock time of the first recorded event, or null when nothing was recorded. */

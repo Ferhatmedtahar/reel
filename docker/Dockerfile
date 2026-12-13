@@ -35,6 +35,8 @@ COPY --from=build --chown=node:node /repo/apps/dashboard/dist ./public
 COPY --from=build --chown=node:node /repo/packages/sdk/dist/sdk.iife.js ./public/sdk.js
 # The recorder, fetched by sdk.js only for sampled sessions.
 COPY --from=build --chown=node:node /repo/packages/sdk/dist/replay.iife.js ./public/sdk-replay.js
+# The setup command: curl -fsSL <server>/setup.js | node - --key pk_... --host <server>
+COPY --from=build --chown=node:node /repo/packages/sdk/dist/setup.cjs ./public/setup.js
 # Created and owned by `node` so a fresh named volume mounted here is writable.
 RUN mkdir -p /data && chown node:node /data
 USER node

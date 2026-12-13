@@ -29,6 +29,16 @@ export default defineConfig({
       clean: false,
     },
     {
+      // The setup command, served as /setup.js and run with `node -`: one dependency-free CommonJS file.
+      platform: 'node',
+      target: 'node18',
+      minify: false,
+      entry: { setup: 'src/setup.ts' },
+      format: 'cjs',
+      outDir: 'dist',
+      clean: false,
+    },
+    {
       // The recorder (rrweb). Loaded on demand by the script-tag build, served as /sdk-replay.js.
       ...shared,
       entry: { replay: 'src/replay-entry.ts' },
