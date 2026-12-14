@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { cellRects, heightForCells, rgbOf, scrollRects } from './heat-model.ts';
+import { cellRects, heightForCells, iframeScrollFor, rgbOf, scrollRects } from './heat-model.ts';
 
 describe('cellRects', () => {
   it('places cells on the 2 percent by 50 px grid with sqrt intensity', () => {
@@ -49,5 +49,22 @@ describe('rgbOf', () => {
     expect(rgbOf('#f2641a')).toBe('242, 100, 26');
     expect(rgbOf(' #fff ')).toBe('255, 255, 255');
     expect(rgbOf('oops')).toBe('242, 100, 26');
+  });
+});
+
+describe('iframeScrollFor', () => {
+  it('stays at the top until the stage reaches the top of the scroller', () => {
+    expect(iframeScrollFor(-200, 1, 5000, 900)).toBe(0);
+    expect(iframeScrollFor(0, 1, 5000, 900)).toBe(0);
+  });
+  it('turns scaled px into document px', () => {
+    expect(iframeScrollFor(300, 0.5, 5000, 900)).toBe(600);
+  });
+  it('stops when the last screen of the page is showing', () => {
+    expect(iframeScrollFor(99_999, 1, 5000, 900)).toBe(4100);
+  });
+  it('never scrolls a page shorter than the viewport or with no scale', () => {
+    expect(iframeScrollFor(500, 1, 600, 900)).toBe(0);
+    expect(iframeScrollFor(500, 0, 5000, 900)).toBe(0);
   });
 });

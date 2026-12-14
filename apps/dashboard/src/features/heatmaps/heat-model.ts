@@ -75,3 +75,18 @@ export function rgbOf(hex: string): string {
   const n = parseInt(full, 16);
   return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`;
 }
+
+/**
+ * Document y to scroll the backdrop to. `passed` is how many scaled px the stage top has moved above the top of
+ * its scroll container. Clamped so the last screen of the page stays in view.
+ */
+export function iframeScrollFor(
+  passed: number,
+  scale: number,
+  docHeight: number,
+  viewportHeight: number,
+): number {
+  if (scale <= 0) return 0;
+  const max = Math.max(0, docHeight - viewportHeight);
+  return Math.min(max, Math.max(0, passed / scale));
+}
