@@ -1,7 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { api } from '../../shared/api/client.ts';
 import { Button } from '../../shared/ui/button.tsx';
+import { FrameworkChips } from './frameworks.tsx';
 import { InstallSnippet } from './install-snippet.tsx';
 
 /** The command that sets a site up. The key is public; the address is where this dashboard is served. */
@@ -10,8 +12,9 @@ export function setupCommand(origin: string, publicKey: string): string {
 }
 
 /** Has the project received its first event? Checked every 3 seconds until it has. */
-export function useInstallStatus(projectId: string) {
+export function useInstallStatus(projectId: string, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ['install-status', projectId],
     queryFn: ({ signal }) =>
       api<{ lastEventAt: number | null }>(
@@ -24,7 +27,8 @@ export function useInstallStatus(projectId: string) {
   });
 }
 
-function Badge({ projectId }: { projectId: string }) {
+/** "Waiting for events" until the project's first event arrives, then "Receiving events". */
+export function InstallBadge({ projectId }: { projectId: string }) {
   const status = useInstallStatus(projectId);
   const receiving = !!status.data?.lastEventAt;
   return (
@@ -42,7 +46,16 @@ function Badge({ projectId }: { projectId: string }) {
 }
 
 /** Install in one command, with the manual snippets behind "Need to set up manually?". */
-export function InstallPanel({ projectId, publicKey }: { projectId: string; publicKey: string }) {
+export function InstallPanel({
+  projectId,
+  publicKey,
+  guideHref,
+}: {
+  projectId: string;
+  publicKey: string;
+  /** When set, a link "Open setup guide" to the onboarding page sits next to the Copy button. */
+  guideHref?: string;
+}) {
   const [copied, setCopied] = useState(false);
   const command = setupCommand(window.location.origin, publicKey);
   return (
@@ -52,15 +65,20 @@ export function InstallPanel({ projectId, publicKey }: { projectId: string; publ
           Run this in your site's folder. It finds your framework, adds the script and asks before
           it changes a file. Needs Node 18 or newer.
         </p>
-        <Badge projectId={projectId} />
+        <InstallBadge projectId={projectId} />
       </div>
       <code className="block overflow-x-auto whitespace-pre rounded-lg border border-line bg-sunken px-3 py-2.5 font-mono text-xs">
         {command}
       </code>
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-xs text-muted">
-          Works with Next.js, React and Vue (Vite), Svelte, SvelteKit, Nuxt, Angular and plain HTML.
-        </p>
+      <div className="flex items-center justify-end gap-3">
+        {guideHref ? (
+          <Link
+            to={guideHref}
+            className="text-xs font-medium text-muted hover:text-ink hover:underline"
+          >
+            Open setup guide
+          </Link>
+        ) : null}
         <Button
           className="h-8 shrink-0 text-xs"
           onClick={() => {
@@ -71,6 +89,7 @@ export function InstallPanel({ projectId, publicKey }: { projectId: string; publ
           {copied ? 'Copied' : 'Copy'}
         </Button>
       </div>
+      <FrameworkChips />
       <details className="rounded-lg border border-line">
         <summary className="cursor-pointer px-3 py-2 text-sm font-medium">
           Need to set up manually?

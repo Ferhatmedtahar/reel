@@ -1,6 +1,6 @@
 import type { Project } from '@app/shared';
 import { useMemo, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Navigate } from 'react-router';
 import { useScope } from '../../shared/state/scope.ts';
 import { Button } from '../../shared/ui/button.tsx';
 import { StateView } from '../../shared/ui/state-view.tsx';
@@ -15,7 +15,7 @@ export function useProjectList() {
 
 /**
  * Hands the selected project to its children, or shows why there is none: loading, failed to load, or
- * no projects yet. If the remembered project no longer exists, the first one is used.
+ * no projects yet (redirects to /onboarding). If the remembered project no longer exists, the first one is used.
  */
 export function ProjectGate({ children }: { children: (project: Project) => ReactNode }) {
   const { query, list } = useProjectList();
@@ -44,20 +44,8 @@ export function ProjectGate({ children }: { children: (project: Project) => Reac
   }
   const project = list.find((p) => p.id === projectId) ?? list[0];
   if (!project) {
-    return (
-      <StateView
-        title="Create a project first"
-        description="A project gives you the key for the script tag."
-        action={
-          <Link
-            to="/projects"
-            className="btn btn-primary inline-flex h-9 items-center rounded-lg border px-3.5 text-sm font-medium"
-          >
-            Go to projects
-          </Link>
-        }
-      />
-    );
+    // Loaded, and the first page is empty: no projects at all. Send first-run users to the setup guide.
+    return <Navigate to="/onboarding" replace />;
   }
   return <>{children(project)}</>;
 }

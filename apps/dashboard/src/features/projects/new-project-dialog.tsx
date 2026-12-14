@@ -2,6 +2,7 @@ import type { CreatedProject } from '@app/shared';
 import { Dialog } from '@base-ui/react/dialog';
 import { Field } from '@base-ui/react/field';
 import { useState, type FormEvent } from 'react';
+import { onboardingHref } from '../onboarding/onboarding-model.ts';
 import { Button } from '../../shared/ui/button.tsx';
 import { useCreateProject } from './api.ts';
 import { InstallPanel } from './install-panel.tsx';
@@ -53,7 +54,11 @@ export function NewProjectDialog() {
               />
               <div className="flex flex-col gap-1.5">
                 <span className="text-sm font-medium">Install</span>
-                <InstallPanel projectId={created.id} publicKey={created.publicKey} />
+                <InstallPanel
+                  projectId={created.id}
+                  publicKey={created.publicKey}
+                  guideHref={onboardingHref(created.id, 'install')}
+                />
               </div>
               <KeyRow
                 label="Secret key"

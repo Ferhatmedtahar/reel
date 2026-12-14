@@ -22,6 +22,13 @@ export const router = createBrowserRouter([
         }),
       },
       {
+        // First-run setup: full page, no sidebar. Must stay outside AppShell and ProjectGate (redirect loop).
+        path: 'onboarding',
+        lazy: async () => ({
+          Component: (await import('../features/onboarding/onboarding-page.tsx')).OnboardingPage,
+        }),
+      },
+      {
         element: <AppShell />,
         children: [
           { index: true, element: <Navigate to="/overview" replace /> },
