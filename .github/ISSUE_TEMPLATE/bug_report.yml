@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Thanks for taking the time. **Do not post secrets** (`sk_` keys, passwords, tokens) or private visitor data here.
-        If this is a security problem, do not open an issue. Use a [private security report](https://github.com/Ferhatmedtahar/session-replay/security/advisories/new).
+        If this is a security problem, do not open an issue. Use a [private security report](https://github.com/Ferhatmedtahar/reel/security/advisories/new).
   - type: dropdown
     id: area
     attributes:

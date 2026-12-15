@@ -19,7 +19,7 @@ check that the problem still exists there before you report it.
 
 Use GitHub's private reporting instead:
 
-1. Go to the [Security tab](https://github.com/Ferhatmedtahar/session-replay/security/advisories/new) of the
+1. Go to the [Security tab](https://github.com/Ferhatmedtahar/reel/security/advisories/new) of the
    repository and choose **Report a vulnerability**.
 2. Describe the problem, the steps to reproduce it, and what an attacker could do with it. A short proof of concept
    helps a lot.

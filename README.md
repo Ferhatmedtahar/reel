@@ -11,7 +11,7 @@
 <br>
 One container. One volume. Your data stays on your server.
 
-[![CI](https://github.com/Ferhatmedtahar/session-replay/actions/workflows/ci.yml/badge.svg)](https://github.com/Ferhatmedtahar/session-replay/actions/workflows/ci.yml)
+[![CI](https://github.com/Ferhatmedtahar/reel/actions/workflows/ci.yml/badge.svg)](https://github.com/Ferhatmedtahar/reel/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-F2641A.svg)](LICENSE)
 ![Status: early](https://img.shields.io/badge/status-early-F2641A.svg)
 
@@ -46,8 +46,8 @@ Reel watches what visitors do on your site, so you can see what went wrong and w
 You need Docker. Reel runs as a single container with one SQLite database on one volume.
 
 ```bash
-git clone https://github.com/Ferhatmedtahar/session-replay.git
-cd session-replay
+git clone https://github.com/Ferhatmedtahar/reel.git
+cd reel
 docker compose -f docker/compose.yml up -d --build
 ```
 

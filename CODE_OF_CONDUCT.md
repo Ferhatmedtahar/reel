@@ -30,7 +30,7 @@ Maintainers may edit or remove comments, close or lock issues and pull requests,
 temporarily or for good.
 
 To report a problem, use GitHub's private reporting on the
-[Security tab](https://github.com/Ferhatmedtahar/session-replay/security/advisories/new) and say it is a Code of
+[Security tab](https://github.com/Ferhatmedtahar/reel/security/advisories/new) and say it is a Code of
 Conduct matter, or message the maintainer through their GitHub profile. Reports are handled privately, and the
 reporter's identity is not shared.
 

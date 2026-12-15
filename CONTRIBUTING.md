@@ -18,8 +18,8 @@ By taking part you agree to the [Code of Conduct](CODE_OF_CONDUCT.md). If you fo
 You need **Node 22** and **pnpm 10**, plus Docker if you want to run the whole app.
 
 ```bash
-git clone https://github.com/Ferhatmedtahar/session-replay.git
-cd session-replay
+git clone https://github.com/Ferhatmedtahar/reel.git
+cd reel
 pnpm install
 ```
 

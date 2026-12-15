@@ -16,7 +16,7 @@ exec > >(tee -a /var/log/reel-setup.log) 2>&1
 
 REEL_DOMAIN="analytics.example.com"
 REEL_IMAGE=""                                  # e.g. ghcr.io/<owner>/reel:1.0.0
-REEL_REPO="https://github.com/Ferhatmedtahar/session-replay.git"
+REEL_REPO="https://github.com/Ferhatmedtahar/reel.git"
 REEL_REF="main"                                # pin a tag for repeatable installs
 REEL_CLOUDWATCH="false"
 COMPOSE_VERSION="v2.39.2"
