@@ -13,13 +13,13 @@ no access keys on disk: everything uses the instance role.
 
 ## Files
 
-| File | What |
-|---|---|
-| `compose.aws.yml` | Add-on for `docker/compose.caddy.yml`: `awslogs` logging + the CloudWatch agent container |
-| `cloudwatch-agent.json` | Agent config: scrape Reel, publish selected metrics to namespace `Reel` |
-| `prometheus.yaml` | What the agent scrapes (`replay:3000/metrics`, bearer token) |
-| `iam-policy.json` | Least-privilege policy for the instance role (or attach `CloudWatchAgentServerPolicy`) |
-| `alarms.sh` | Three alarms: app overloaded, memory high, instance unhealthy |
+| File                    | What                                                                                      |
+| ----------------------- | ----------------------------------------------------------------------------------------- |
+| `compose.aws.yml`       | Add-on for `docker/compose.caddy.yml`: `awslogs` logging + the CloudWatch agent container |
+| `cloudwatch-agent.json` | Agent config: scrape Reel, publish selected metrics to namespace `Reel`                   |
+| `prometheus.yaml`       | What the agent scrapes (`replay:3000/metrics`, bearer token)                              |
+| `iam-policy.json`       | Least-privilege policy for the instance role (or attach `CloudWatchAgentServerPolicy`)    |
+| `alarms.sh`             | Three alarms: app overloaded, memory high, instance unhealthy                             |
 
 ## Set up
 
@@ -51,14 +51,14 @@ fields @timestamp, method, route, status, duration_ms
 
 **Metrics** (namespace `Reel`, dimension `job=reel`), every 60 s:
 
-| Metric | Use |
-|---|---|
-| `process_resident_memory_bytes` | Memory. Idle about 110 MB, under 250 MB at measured capacity |
-| `nodejs_eventloop_lag_p99_seconds` | Saturation. Above 1 s the app is at capacity and ingest starts answering 429 |
-| `process_cpu_seconds_total` | CPU time |
-| `app_db_size_bytes`, `app_replay_storage_bytes` | Disk growth: plan the EBS volume size |
-| `app_http_requests_total` by `status` | Errors |
-| `app_ingest_batches_total` by `endpoint`, `result` | Ingest volume, accepted vs throttled |
+| Metric                                             | Use                                                                          |
+| -------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `process_resident_memory_bytes`                    | Memory. Idle about 110 MB, under 250 MB at measured capacity                 |
+| `nodejs_eventloop_lag_p99_seconds`                 | Saturation. Above 1 s the app is at capacity and ingest starts answering 429 |
+| `process_cpu_seconds_total`                        | CPU time                                                                     |
+| `app_db_size_bytes`, `app_replay_storage_bytes`    | Disk growth: plan the EBS volume size                                        |
+| `app_http_requests_total` by `status`              | Errors                                                                       |
+| `app_ingest_batches_total` by `endpoint`, `result` | Ingest volume, accepted vs throttled                                         |
 
 Add more by extending `metric_selectors` in `cloudwatch-agent.json`; `curl -H "authorization: Bearer $TOKEN"
 http://replay:3000/metrics` lists everything. Each metric costs money in CloudWatch, so the default list is short.

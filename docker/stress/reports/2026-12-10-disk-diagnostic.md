@@ -3,13 +3,13 @@
 Same load each time: 500 visitors at once, 100 s, no network delay (`NETWORK=lan`), app limited to 2 CPU / 2 GB.
 Host CPU: AMD Ryzen 5 5600G. Disk: a non-rotational SSD (ext4) that was also running other workloads.
 
-| `/data` | Events p50 | Events p95 | Dashboard p95 | Throttled (429) |
-|---|---:|---:|---:|---:|
-| on disk (default) | 201 ms | 686 ms | 783 ms | 3,430 |
-| recordings in RAM, database on disk | n/a | 578 ms | 624 ms | 1,983 |
-| everything in RAM | 4.5 ms | 9.2 ms | 9.1 ms | 0 |
-| on disk, WAL checkpoints off | n/a | 41 ms | 51 ms | 0 |
-| on disk, checkpoint every 20,000 pages | 8 ms | 1,818 ms | 1,793 ms | 1,753 |
+| `/data`                                | Events p50 | Events p95 | Dashboard p95 | Throttled (429) |
+| -------------------------------------- | ---------: | ---------: | ------------: | --------------: |
+| on disk (default)                      |     201 ms |     686 ms |        783 ms |           3,430 |
+| recordings in RAM, database on disk    |        n/a |     578 ms |        624 ms |           1,983 |
+| everything in RAM                      |     4.5 ms |     9.2 ms |        9.1 ms |               0 |
+| on disk, WAL checkpoints off           |        n/a |      41 ms |         51 ms |               0 |
+| on disk, checkpoint every 20,000 pages |       8 ms |   1,818 ms |      1,793 ms |           1,753 |
 
 ## What it shows
 
