@@ -1,0 +1,115 @@
+name: release
+
+# Publishes the Reel image when a version tag is pushed (git tag v0.1.1 && git push origin v0.1.1),
+# or by hand from the Actions tab for a tag that already exists (Run workflow, tag: v0.1.0).
+#
+#   ghcr.io/ferhatmedtahar/reel   always (uses the workflow's own token)
+#   docker.io/<user>/reel         only when Docker Hub is set up: repository variable DOCKERHUB_USERNAME and
+#                                 secret DOCKERHUB_TOKEN (a Docker Hub access token with Read & Write)
+#
+# Tags: 0.1.0, 0.1 and latest. A pre-release (v0.2.0-rc.1) gets only its own tag, never latest.
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to publish, e.g. v0.1.0
+        required: true
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: Build and push image
+    runs-on: ubuntu-latest
+    # arm64 is built under emulation, which is slow.
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      GHCR_IMAGE: ghcr.io/${{ github.repository_owner }}/reel
+      DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+      HAS_DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN != '' }}
+    steps:
+      - name: Check the tag
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::'$TAG' is not a version tag like v0.1.0"
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+
+      - name: Pick the registries
+        id: images
+        run: |
+          # Image names must be lowercase; the GitHub owner may not be.
+          images="${GHCR_IMAGE,,}"
+          if [[ -n "$DOCKERHUB_USERNAME" && "$HAS_DOCKERHUB_TOKEN" == "true" ]]; then
+            images+=$'\n'"docker.io/${DOCKERHUB_USERNAME,,}/reel"
+            echo "dockerhub=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Docker Hub is not set up (DOCKERHUB_USERNAME variable and DOCKERHUB_TOKEN secret): publishing to GHCR only."
+          fi
+          {
+            echo "list<<EOF"
+            echo "$images"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Log in to Docker Hub
+        if: steps.images.outputs.dockerhub == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Tags and labels
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ steps.images.outputs.list }}
+          flavor: latest=false
+          tags: |
+            type=semver,pattern={{version}},value=${{ env.TAG }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ env.TAG }}
+            type=raw,value=latest,enable=${{ !contains(env.TAG, '-') }}
+          labels: |
+            org.opencontainers.image.title=Reel
+            org.opencontainers.image.description=Self-hosted session replay, error tracking and behavior analytics.
+            org.opencontainers.image.licenses=MIT
+
+      - name: Build and push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: docker/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          provenance: true
+          sbom: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
