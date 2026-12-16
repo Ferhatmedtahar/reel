@@ -182,6 +182,82 @@ export function defineTools(reads: McpReads, scope: ToolScope): ToolDef[] {
       },
     },
     {
+      name: 'get_session_story',
+      title: 'Session story (what the user saw)',
+      description:
+        'A session told as text, in order: pages loaded, what was clicked (by label), which fields were typed ' +
+        'in (never the values), text and alerts that appeared or closed, merged with errors, failed requests, ' +
+        'console and backend items. Read from the recording, so it shows what the user saw, not only what was ' +
+        "logged. Masked text stays `*`. Changes made only with CSS (no new text) do not show: open a line's " +
+        '`url` to watch that moment. Without a recording, it falls back to the timeline and says so in `notes`.',
+      input: z.object({ sessionId: z.string().min(1).max(128) }),
+      run: (a) => {
+        const id = a.sessionId as string;
+        sessionProject(id);
+        const s = reads.story(id);
+        return {
+          sessionId: id,
+          recorded: s.recorded,
+          startedAt: iso(s.startTs),
+          url: reads.link(`/sessions/${encodeURIComponent(id)}`),
+          lines: s.lines.map((l) => ({
+            offset: l.offset,
+            at: iso(l.ts),
+            kind: l.kind,
+            text: l.text,
+            url: reads.link(`/sessions/${encodeURIComponent(id)}?at=${l.ts}`),
+          })),
+          cut: s.cut,
+          notes: s.notes,
+        };
+      },
+    },
+    {
+      name: 'get_page_text_at',
+      title: 'Page text at a moment',
+      description:
+        'What the page showed at one moment of a recording, as text: URL, title, headings, alerts, buttons, ' +
+        'links, form fields by label (never their values), then the visible text (up to 20 kB). Give `at` ' +
+        "(ISO time, e.g. a timeline item's `at`) or `offsetSeconds` from the start of the recording.",
+      input: z.object({
+        sessionId: z.string().min(1).max(128),
+        at: z.string().max(40).optional().describe('ISO 8601 time inside the session.'),
+        offsetSeconds: z
+          .number()
+          .min(0)
+          .max(86_400)
+          .optional()
+          .describe('Seconds from the start of the recording, instead of `at`.'),
+      }),
+      run: (a) => {
+        const id = a.sessionId as string;
+        sessionProject(id);
+        let ts: number;
+        if (typeof a.at === 'string') {
+          ts = Date.parse(a.at);
+          if (Number.isNaN(ts))
+            throw new AppException(400, 'bad_request', 'at is not a valid date');
+        } else if (typeof a.offsetSeconds === 'number') {
+          const start = reads.replayStart(id);
+          if (start === null)
+            throw new AppException(
+              404,
+              'not_found',
+              'This session has no recording (not sampled, or removed by retention)',
+            );
+          ts = start + Math.round(a.offsetSeconds * 1000);
+        } else {
+          throw new AppException(400, 'bad_request', 'Give `at` or `offsetSeconds`');
+        }
+        const { ts: when, ...page } = reads.pageTextAt(id, ts);
+        return {
+          at: iso(when),
+          ...page,
+          replayUrl: reads.link(`/sessions/${encodeURIComponent(id)}?at=${when}`),
+        };
+      },
+    },
+    {
       name: 'list_issues',
       title: 'List error issues',
       description:
@@ -499,7 +575,8 @@ export function buildServer(
     {
       instructions:
         'Read-only access to session replay, error tracking and behaviour analytics. Call list_projects ' +
-        'first. Times are UTC ISO 8601. Links point at the dashboard, where a person can watch the recording.',
+        'first. Times are UTC ISO 8601. Links point at the dashboard, where a person can watch the recording. ' +
+        'To learn what a user saw, use get_session_story, then get_page_text_at for one moment.',
     },
   );
   for (const def of tools) {

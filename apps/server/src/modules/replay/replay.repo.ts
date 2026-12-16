@@ -76,6 +76,15 @@ export const ReplayRepo = defineProvider('ReplayRepo', (inject) => {
         .orderBy(asc(replayChunks.seq))
         .all();
     },
+    /** Every chunk row of a session, with its storage key, in recording order. */
+    rows(sessionId: string): ChunkRow[] {
+      return db
+        .select()
+        .from(replayChunks)
+        .where(eq(replayChunks.sessionId, sessionId))
+        .orderBy(asc(replayChunks.seq))
+        .all();
+    },
     sessionExists(sessionId: string): boolean {
       return !!db
         .select({ id: sessions.id })

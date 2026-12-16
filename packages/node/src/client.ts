@@ -12,6 +12,13 @@ const TRACE_ID = /^[\da-f]{32}$/;
 
 const cut = (s: string, max: number) => (s.length > max ? s.slice(0, max) : s);
 
+/** Strips trailing slashes without a regex, so a long run of them cannot cause backtracking. */
+function trimTrailingSlashes(s: string): string {
+  let end = s.length;
+  while (end > 0 && s[end - 1] === '/') end--;
+  return s.slice(0, end);
+}
+
 function errorParts(err: unknown): { name: string; message: string; stack?: string } {
   if (err instanceof Error) {
     return {
@@ -66,7 +73,7 @@ export class NodeClient {
       enabled: true,
       fetch: (...args) => globalThis.fetch(...args),
       ...options,
-      host: options.host.replace(/\/+$/, ''),
+      host: trimTrailingSlashes(options.host),
     };
   }
 

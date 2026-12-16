@@ -8,6 +8,7 @@ import { ErrorsService } from '../errors/errors.service.ts';
 import { HeatmapsService } from '../heatmaps/heatmaps.service.ts';
 import { OAuthService, type Principal } from '../oauth/oauth.service.ts';
 import { ProjectsService } from '../projects/projects.service.ts';
+import { ReplayService } from '../replay/replay.service.ts';
 import { SessionsService } from '../sessions/sessions.service.ts';
 import { UsersService } from '../users/users.service.ts';
 import { McpRepo } from './mcp.repo.ts';
@@ -31,6 +32,7 @@ function makeReads(inject: Inject) {
   const analytics = inject(AnalyticsService);
   const heatmaps = inject(HeatmapsService);
   const users = inject(UsersService);
+  const replay = inject(ReplayService);
   const base = inject(OAuthService).issuer;
   return {
     link: (path: string) => `${base}${path}`,
@@ -41,6 +43,9 @@ function makeReads(inject: Inject) {
     sessions: (q: Parameters<typeof sessions.list>[0]) => sessions.list(q),
     session: (id: string) => sessions.get(id),
     timeline: (id: string) => sessions.timeline(id).items,
+    story: (id: string) => replay.story(id, sessions.timeline(id).items),
+    pageTextAt: (id: string, ts: number) => replay.pageTextAt(id, ts),
+    replayStart: (id: string) => replay.manifest(id).firstTs,
     projectOfSession: (id: string) => repo.projectOfSession(id),
     issues: (q: Parameters<typeof errors.list>[0]) => errors.list(q),
     issue: (id: string) => errors.get(id),

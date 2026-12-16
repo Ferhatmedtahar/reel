@@ -3,8 +3,28 @@ import type { AuditEntry, CreatedProject, Page } from '@app/shared';
 import { RateLimiter } from '../../common/rate-limiter.ts';
 import { override } from '../../core/index.ts';
 import { ingest, ingestServer, json, makeHarness, type Harness } from '../../testing/harness.ts';
+import { click, el, input, meta, mutation, snapshot, txt } from '../replay/replay-fixture.ts';
+import { ReplayService, TEXT_BUDGET_MS } from '../replay/replay.service.ts';
 import { McpLimits } from './mcp.guard.ts';
 import { rangeOf } from './mcp.tools.ts';
+
+/** Posts one recording chunk the way the browser SDK does. */
+function sendChunk(publicKey: string, session: string, seq: number, events: object[]) {
+  return Promise.resolve(
+    h.app.request('/v1/r', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-project-key': publicKey },
+      body: JSON.stringify({
+        batch_id: `rb-${session}-${seq}`,
+        session_id: session,
+        anon_id: 'anon-default',
+        sent_at: Date.now(),
+        seq,
+        events,
+      }),
+    }),
+  );
+}
 
 const TRACE = '0af7651916cd43dd8448eb211c80319c';
 
@@ -75,8 +95,10 @@ describe('MCP endpoint', () => {
         'get_heatmap_summary',
         'get_issue',
         'get_overview',
+        'get_page_text_at',
         'get_routes_report',
         'get_session',
+        'get_session_story',
         'get_session_timeline',
         'get_trace',
         'get_user',
@@ -204,6 +226,116 @@ describe('MCP endpoint', () => {
 
     const sessions = await call('search_sessions', { projectId: shop.id, hasErrors: false });
     expect(sessions.data.items[0].id).toBe(`${shop.id}:checkout-1`);
+  });
+
+  it('reads the recording as text: the story, and the page at a moment', async () => {
+    await setup();
+    const t0 = Date.now() - 120_000;
+    await ingest(h, shop.publicKey, {
+      session: 'recorded-1',
+      events: [
+        { ts: t0, path: '/checkout' },
+        { type: 'error', ts: t0 + 2_200, props: { name: 'PaymentError', message: 'declined' } },
+      ],
+    });
+    const alert = el(30, 'div', { role: 'alert' }, [txt(31, 'Payment failed')]);
+    expect(
+      (
+        await sendChunk(shop.publicKey, 'recorded-1', 0, [
+          meta(t0),
+          snapshot(t0 + 10),
+          input(t0 + 1_000, 13),
+          click(t0 + 2_000, 16),
+          mutation(t0 + 2_500, { adds: [{ parentId: 24, nextId: null, node: alert }] }),
+        ])
+      ).status,
+    ).toBe(202);
+    // A minute later the SDK takes a new full snapshot: now the receipt page.
+    const receipt = {
+      type: 0,
+      id: 1,
+      childNodes: [
+        el(2, 'html', {}, [el(8, 'body', {}, [el(9, 'h1', {}, [txt(10, 'Thank you')])])]),
+      ],
+    };
+    await sendChunk(shop.publicKey, 'recorded-1', 1, [
+      meta(t0 + 60_000, 'https://shop.test/receipt'),
+      snapshot(t0 + 60_010, receipt),
+    ]);
+    const sessionId = `${shop.id}:recorded-1`;
+
+    const story = await call('get_session_story', { sessionId });
+    expect(story.isError).toBe(false);
+    expect(story.data.recorded).toBe(true);
+    const lines = story.data.lines as { offset: string; kind: string; text: string; url: string }[];
+    expect(lines.map((l) => [l.offset, l.kind])).toEqual(
+      expect.arrayContaining([
+        ['0:00', 'page'],
+        ['0:01', 'input'],
+        ['0:02', 'click'],
+        ['0:02', 'error'],
+        ['0:02', 'alert'],
+      ]),
+    );
+    // The second chunk's page, about a minute in (skew can differ by a millisecond between chunks).
+    expect(lines.at(-1)).toMatchObject({
+      kind: 'page',
+      offset: expect.stringMatching(/^(0:59|1:00)$/),
+    });
+    expect(lines.at(-1)!.text).toContain('/receipt');
+    expect(lines.find((l) => l.kind === 'click')!.text).toBe("Clicked button 'Buy now'");
+    expect(lines[0]!.url).toContain(`/sessions/${encodeURIComponent(sessionId)}?at=`);
+    expect(story.text).not.toContain('hunter2');
+
+    const before = await call('get_page_text_at', { sessionId, offsetSeconds: 3 });
+    expect(before.data).toMatchObject({ headings: ['Checkout'], alerts: ['Payment failed'] });
+    const after = await call('get_page_text_at', {
+      sessionId,
+      at: new Date(t0 + 61_000).toISOString(),
+    });
+    expect(after.data).toMatchObject({ url: 'https://shop.test/receipt', headings: ['Thank you'] });
+    expect(after.text).not.toContain('hunter2');
+
+    // Without a recording: the story falls back to events, the page tool says why it cannot answer.
+    await ingest(h, shop.publicKey, { session: 'plain-visit-1', events: [{ ts: t0, path: '/' }] });
+    const plain = await call('get_session_story', { sessionId: `${shop.id}:plain-visit-1` });
+    expect(plain.data.recorded).toBe(false);
+    expect(plain.data.notes.join(' ')).toMatch(/no recording/);
+    const none = await call('get_page_text_at', {
+      sessionId: `${shop.id}:plain-visit-1`,
+      offsetSeconds: 1,
+    });
+    expect(none.isError).toBe(true);
+    expect(none.text).toMatch(/no recording/);
+    expect((await call('get_page_text_at', { sessionId })).text).toMatch(/at.*offsetSeconds/);
+
+    // Another project's recording is refused and audited, like every other tool.
+    await ingest(h, blog.publicKey, { session: 'blog-recorded', events: [{ ts: t0, path: '/' }] });
+    await sendChunk(blog.publicKey, 'blog-recorded', 0, [meta(t0), snapshot(t0 + 10)]);
+    const denied = await call('get_session_story', { sessionId: `${blog.id}:blog-recorded` });
+    expect(denied.text).toMatch(/no access/);
+    expect((await audit())[0]).toMatchObject({ tool: 'get_session_story', result: 'denied' });
+  });
+
+  it('stops reading a long recording at the time budget and says so', async () => {
+    await setup();
+    const t0 = Date.now() - 300_000;
+    await ingest(h, shop.publicKey, {
+      session: 'long-visit-1',
+      events: [{ ts: t0, path: '/checkout' }],
+    });
+    for (let seq = 0; seq < 4; seq++) {
+      await sendChunk(shop.publicKey, 'long-visit-1', seq, [
+        meta(t0 + seq * 60_000),
+        snapshot(t0 + seq * 60_000 + 10),
+        click(t0 + seq * 60_000 + 1_000, 16),
+      ]);
+    }
+    let now = 0;
+    const slowClock = () => (now += TEXT_BUDGET_MS / 2 + 1); // every check costs over half the budget
+    const story = h.container.inject(ReplayService).story(`${shop.id}:long-visit-1`, [], slowClock);
+    expect(story.lines.filter((l) => l.kind === 'click').length).toBeLessThan(4);
+    expect(story.notes.join(' ')).toMatch(/time limit/);
   });
 
   it('turns bad input into a tool error, not a crash', async () => {

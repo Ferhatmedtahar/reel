@@ -6,6 +6,7 @@ import { ErrorsModule } from '../errors/errors.module.ts';
 import { HeatmapsModule } from '../heatmaps/heatmaps.module.ts';
 import { OAuthModule } from '../oauth/oauth.module.ts';
 import { ProjectsModule } from '../projects/projects.module.ts';
+import { ReplayModule } from '../replay/replay.module.ts';
 import { SessionsModule } from '../sessions/sessions.module.ts';
 import { UsersModule } from '../users/users.module.ts';
 import { McpController } from './mcp.controller.ts';
@@ -22,6 +23,7 @@ export const McpModule = defineModule({
     OAuthModule,
     ProjectsModule,
     SessionsModule,
+    ReplayModule,
     ErrorsModule,
     AnalyticsModule,
     HeatmapsModule,

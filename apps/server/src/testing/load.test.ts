@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Session } from 'node:inspector/promises';
@@ -35,6 +35,8 @@ describe.skipIf(!RUN)('ingest load', () => {
   it(
     'sustains the target load',
     async () => {
+      // A private directory: a fixed filename in tmpdir() can be hijacked with a planted symlink.
+      const outDir = mkdtempSync(join(tmpdir(), 'replay-load-'));
       const h = makeHarness({
         // LOAD_DB_DIR keeps the loaded database for inspection (EXPLAIN QUERY PLAN, sqlite3 shell).
         ...(process.env.LOAD_DB_DIR ? { dataDir: process.env.LOAD_DB_DIR } : {}),
@@ -153,7 +155,7 @@ describe.skipIf(!RUN)('ingest load', () => {
       await reader;
       if (profiler) {
         const { profile } = await profiler.post('Profiler.stop');
-        const file = join(tmpdir(), 'replay-load.cpuprofile');
+        const file = join(outDir, 'replay-load.cpuprofile');
         writeFileSync(file, JSON.stringify(profile));
         process.stderr.write(`cpu profile: ${file}\n`);
         profiler.disconnect();
@@ -201,7 +203,7 @@ describe.skipIf(!RUN)('ingest load', () => {
         },
       };
       // The test runner hides output from passing tests, so the report goes to a file as well.
-      const out = process.env.LOAD_REPORT ?? join(tmpdir(), 'replay-load-report.json');
+      const out = process.env.LOAD_REPORT ?? join(outDir, 'replay-load-report.json');
       writeFileSync(out, JSON.stringify({ ...report, firstError }, null, 2));
       process.stderr.write(`load report: ${out}\n`);
       await h.close();

@@ -43,7 +43,11 @@ export interface Marker {
   detail?: TimelineItem['detail'];
 }
 
-/** Timeline items that fall inside the recording, in order. Events before the recording began clamp to 0. */
+/**
+ * Timeline items that fall inside the recording, in order. Events before the recording began clamp to 0.
+ * Without a recording (`firstTs` null) every item is kept, timed from the first one, so the session's pages,
+ * errors and console output still show.
+ */
 export function toMarkers(
   items: TimelineItem[],
   marks: { id: string; offsetMs: number; note: string }[],
@@ -51,10 +55,12 @@ export function toMarkers(
   totalMs: number,
 ): Marker[] {
   const out: Marker[] = [];
-  if (firstTs !== null) {
+  const recorded = firstTs !== null;
+  const base = firstTs ?? Math.min(...items.map((i) => i.ts));
+  if (items.length) {
     for (const i of items) {
-      const offsetMs = i.ts - firstTs;
-      if (offsetMs > totalMs) continue;
+      const offsetMs = i.ts - base;
+      if (recorded && offsetMs > totalMs) continue;
       out.push({
         id: i.id,
         kind: i.kind,

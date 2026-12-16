@@ -60,8 +60,17 @@ describe('markers', () => {
     ]);
     expect(m[1]!.kind).toBe('mark');
   });
-  it('without a recording only marks remain', () => {
-    expect(toMarkers(items, [], null, 0)).toEqual([]);
+  it('without a recording keeps every item, timed from the first one, and the marks', () => {
+    const m = toMarkers(items, [{ id: 'm1', offsetMs: 5000, note: 'look' }], null, 0);
+    expect(m.map((x) => [x.id, x.offsetMs])).toEqual([
+      ['p', 0],
+      ['m1', 5000],
+      ['e', 10_100],
+      ['late', 998_100],
+    ]);
+  });
+  it('without a recording and without items, only marks remain', () => {
+    expect(toMarkers([], [], null, 0)).toEqual([]);
   });
   it('seeks two seconds before an error and exactly to anything else', () => {
     const base = { id: 'x', label: '', issueId: null };

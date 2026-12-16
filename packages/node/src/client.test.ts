@@ -261,6 +261,22 @@ describe('global API and Next.js glue', () => {
   });
 });
 
+describe('host normalisation', () => {
+  it('strips trailing slashes from the host, however many', async () => {
+    for (const host of [
+      'https://a.test/',
+      'https://a.test///',
+      `https://a.test${'/'.repeat(100_000)}`,
+    ]) {
+      const { fn, sent } = fakeFetch();
+      const c = client({ host, fetch: fn });
+      c.log('info', 'hi');
+      await c.flush();
+      expect(sent[0]?.url).toBe('https://a.test/v1/server');
+    }
+  });
+});
+
 describe('portability', () => {
   it('uses no Node-only modules, so it runs on edge runtimes and Workers', () => {
     const dir = import.meta.dirname;
