@@ -48,7 +48,58 @@ export const SETTING_DEFS = {
     group: 'ingest',
     schema: z.boolean(),
   },
+  assistantEnabled: {
+    env: 'ASSISTANT_ENABLED',
+    kind: 'boolean',
+    group: 'assistant',
+    schema: z.boolean(),
+  },
+  geminiApiKey: {
+    env: 'GEMINI_API_KEY',
+    kind: 'secret',
+    group: 'assistant',
+    schema: z
+      .string()
+      .min(20, 'Looks too short for a Gemini API key')
+      .max(200)
+      .regex(/^[A-Za-z0-9_-]+$/, 'Letters, digits, - and _ only'),
+  },
+  anthropicApiKey: {
+    env: 'ASSISTANT_ANTHROPIC_API_KEY',
+    kind: 'secret',
+    group: 'assistant',
+    schema: z
+      .string()
+      .min(20, 'Looks too short for an Anthropic API key')
+      .max(300)
+      .regex(/^sk-ant-[A-Za-z0-9_-]+$/, 'Expected a key starting with sk-ant-'),
+  },
+  assistantModels: {
+    env: 'ASSISTANT_MODELS',
+    kind: 'text',
+    group: 'assistant',
+    schema: z
+      .string()
+      .max(500)
+      .regex(
+        /^[a-z0-9][a-z0-9.-]*(\s*,\s*[a-z0-9][a-z0-9.-]*)*$/,
+        'Comma-separated model ids, like gemini-3.1-flash-lite, gemini-3-flash-preview',
+      ),
+  },
 } as const;
+
+/** Parses the `assistantModels` setting: trimmed, de-duplicated, at most 10, in the order given. */
+export function parseModelList(value: string | undefined | null): string[] {
+  if (!value) return [];
+  return [
+    ...new Set(
+      value
+        .split(',')
+        .map((m) => m.trim())
+        .filter(Boolean),
+    ),
+  ].slice(0, 10);
+}
 
 export type SettingKey = keyof typeof SETTING_DEFS;
 export const SETTING_KEYS = Object.keys(SETTING_DEFS) as SettingKey[];

@@ -1,5 +1,6 @@
 export * from './accent.ts';
 export * from './ai-access.ts';
+export * from './assistant.ts';
 export * from './analytics.ts';
 export * from './auth.ts';
 export * from './csrf.ts';
