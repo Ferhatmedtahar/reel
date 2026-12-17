@@ -16,9 +16,14 @@
     "@tanstack/react-query": "^5.108.0",
     "@tanstack/react-table": "^9.3.1",
     "@tanstack/react-virtual": "^3.14.0",
+    "liquid-gooey": "^0.2.2",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
+    "react-markdown": "^10.1.0",
     "react-router": "^8.5.0",
+    "remark-gfm": "^4.0.1",
+    "thinking-orbs": "^0.3.2",
+    "voice-glow": "^0.5.0",
     "zustand": "^5.1.0"
   },
   "devDependencies": {

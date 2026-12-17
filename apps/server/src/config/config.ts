@@ -65,6 +65,28 @@ const envSchema = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((v) => v === 'true'),
+  /**
+   * The dashboard assistant sends project data to Google Gemini, so it stays off until an admin turns it on
+   * (here or in Settings) and sets a key.
+   */
+  ASSISTANT_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  GEMINI_API_KEY: optional(z.string().min(20).max(200)),
+  /**
+   * Claude key for the assistant. A name of its own, so a key exported for other tools (ANTHROPIC_API_KEY) is
+   * never picked up by accident.
+   */
+  ASSISTANT_ANTHROPIC_API_KEY: optional(z.string().min(20).max(300)),
+  /**
+   * Models the admin may pick, comma separated. Only models whose provider has a key are offered; the first
+   * of those is the default. `claude-*` ids use Anthropic, the rest Gemini.
+   */
+  ASSISTANT_MODELS: z
+    .string()
+    .max(500)
+    .default('gemini-3.1-flash-lite,gemini-3-flash-preview,claude-sonnet-5-5,claude-opus-5-5'),
   /** Turns the MCP endpoint and its OAuth server off entirely. */
   MCP_ENABLED: z
     .enum(['true', 'false'])

@@ -1,4 +1,11 @@
-import { IconBell, IconDatabase, IconFilter, IconPalette, IconSettings } from '@tabler/icons-react';
+import {
+  IconBell,
+  IconDatabase,
+  IconFilter,
+  IconPalette,
+  IconSettings,
+  IconSparkles,
+} from '@tabler/icons-react';
 import type { SettingGroup, SettingKey, SettingView } from '@app/shared';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
@@ -38,6 +45,25 @@ const COPY: Record<SettingKey, { label: string; hint: string; placeholder?: stri
     label: 'Record bots and headless browsers',
     hint: 'Off by default. Turn on for end-to-end tests that use a headless browser.',
   },
+  assistantEnabled: {
+    label: 'Turn on the assistant',
+    hint: "Each question sends this project's data (sessions, page text, user ids, logs, errors) to the AI provider of the model you pick (Google Gemini or Anthropic Claude). Off by default.",
+  },
+  geminiApiKey: {
+    label: 'Gemini API key',
+    hint: 'From Google AI Studio. Stored encrypted and never shown again. Without it the assistant stays off.',
+    placeholder: 'AIza…',
+  },
+  anthropicApiKey: {
+    label: 'Claude (Anthropic) API key',
+    hint: 'From console.anthropic.com. Stored encrypted and never shown again. Enables the claude-* models.',
+    placeholder: 'sk-ant-…',
+  },
+  assistantModels: {
+    label: 'Allowed models',
+    hint: 'Comma separated. claude-* ids use the Claude key, the rest use the Gemini key. Only models with a key are offered; the first of those is the default.',
+    placeholder: 'gemini-3.1-flash-lite, claude-sonnet-5-5, claude-opus-5-5',
+  },
 };
 
 const GROUPS: { id: SettingGroup; title: string; icon: typeof IconBell }[] = [
@@ -55,6 +81,11 @@ const GROUPS: { id: SettingGroup; title: string; icon: typeof IconBell }[] = [
     id: 'ingest',
     title: 'Recording',
     icon: IconFilter,
+  },
+  {
+    id: 'assistant',
+    title: 'Assistant (Gemini and Claude)',
+    icon: IconSparkles,
   },
 ];
 

@@ -31,4 +31,6 @@ export const McpModule = defineModule({
   ],
   providers: [McpRepo, McpService, McpLimits],
   controllers: [McpController],
+  /** The assistant runs the same tools in process (`McpService.local`). */
+  exports: [McpService],
 });

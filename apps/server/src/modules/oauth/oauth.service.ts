@@ -435,8 +435,8 @@ export const OAuthService = defineProvider('OAuthService', (inject) => {
       return repo.auditPage(q.cursor, q.limit);
     },
 
-    /** Called by the MCP module for every tool call. */
-    record(entry: Omit<AuditEntry, 'id'> & { tokenId: string; adminId: string }): void {
+    /** Called by the MCP module for every tool call. `tokenId` is null for in-process calls (the assistant). */
+    record(entry: Omit<AuditEntry, 'id'> & { tokenId: string | null; adminId: string }): void {
       repo.insertAudit({ id: newId(), ...entry });
     },
 

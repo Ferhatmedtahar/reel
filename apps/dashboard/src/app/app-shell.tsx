@@ -11,6 +11,7 @@ import {
   IconRobot,
   IconRoute,
   IconSettings,
+  IconSparkles,
   IconVideo,
   IconUsers,
   IconX,
@@ -29,6 +30,7 @@ import { Logo, LogoMark } from '../shared/ui/logo.tsx';
 
 const NAV: { to: string; label: string; icon: Icon }[] = [
   { to: '/overview', label: 'Overview', icon: IconChartBar },
+  { to: '/assistant', label: 'Assistant', icon: IconSparkles },
   { to: '/routes', label: 'Routes', icon: IconRoute },
   { to: '/heatmaps', label: 'Heatmaps', icon: IconFlame },
   { to: '/sessions', label: 'Sessions', icon: IconPlayerPlay },

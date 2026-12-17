@@ -1,5 +1,6 @@
 import type { AuditResult } from '@app/shared';
 import { createMcpHandler } from '@modelcontextprotocol/server';
+import { z } from 'zod';
 import { MetricsProvider } from '../../common/metrics.ts';
 import { LoggerProvider } from '../../common/logger.ts';
 import { AppException, defineProvider, type Inject } from '../../core/index.ts';
@@ -73,8 +74,8 @@ export const McpService = defineProvider('McpService', (inject) => {
   /** The verified caller of each in-flight request, keyed by its token (counted: a client may overlap calls). */
   const callers = new Map<string, { who: Principal; n: number }>();
 
-  const scopeFor = (who: Principal) => {
-    const allowed = new Set(who.projectIds);
+  const scopeFor = (projectIds: readonly string[]) => {
+    const allowed = new Set(projectIds);
     const scope: ToolScope & { touched: string | null } = {
       touched: null,
       project(projectId: string) {
@@ -87,7 +88,7 @@ export const McpService = defineProvider('McpService', (inject) => {
   };
 
   const audit = (
-    who: Principal,
+    who: Caller,
     def: ToolDef,
     projectId: string | null,
     args: unknown,
@@ -112,39 +113,45 @@ export const McpService = defineProvider('McpService', (inject) => {
     }
   };
 
+  /** One tool call: project check, run, audit. The only path a tool runs through, for `/mcp` and in process. */
+  const runTool = (
+    who: Caller,
+    scope: ReturnType<typeof scopeFor>,
+    def: ToolDef,
+    args: Record<string, unknown>,
+  ): { ok: true; value: object } | { ok: false; message: string } => {
+    const started = Date.now();
+    scope.touched = null;
+    const named = def.projectArg ? args[def.projectArg] : undefined;
+    try {
+      if (typeof named === 'string') scope.project(named);
+      const value = def.run(args);
+      audit(who, def, scope.touched, args, 'ok', started);
+      return { ok: true, value };
+    } catch (e) {
+      if (e instanceof AccessDenied) {
+        audit(who, def, scope.touched, args, 'denied', started);
+        return { ok: false, message: who.deniedMessage };
+      }
+      audit(who, def, scope.touched, args, 'error', started);
+      if (e instanceof AppException) return { ok: false, message: e.message };
+      logger.error({ err: e, tool: def.name }, 'MCP tool failed');
+      return { ok: false, message: 'Internal error' };
+    }
+  };
+
   const handler = createMcpHandler(
     ({ authInfo }) => {
       const who = authInfo ? callers.get(authInfo.token)?.who : undefined;
       // The controller only calls us with a verified token; no caller here would be a wiring bug.
       if (!who) throw new Error('MCP request without a verified caller');
-      const scope = scopeFor(who);
+      const scope = scopeFor(who.projectIds);
       const tools = defineTools(reads, scope);
+      const caller: Caller = { ...who, deniedMessage: 'This token has no access to that project.' };
       return buildServer(tools, (def, args) => {
-        const started = Date.now();
-        scope.touched = null;
-        const named = def.projectArg ? args[def.projectArg] : undefined;
-        try {
-          if (typeof named === 'string') scope.project(named);
-          const value = def.run(args);
-          audit(who, def, scope.touched, args, 'ok', started);
-          return toResult(value);
-        } catch (e) {
-          if (e instanceof AccessDenied) {
-            audit(who, def, scope.touched, args, 'denied', started);
-            return {
-              isError: true,
-              content: [
-                { type: 'text' as const, text: 'This token has no access to that project.' },
-              ],
-            };
-          }
-          audit(who, def, scope.touched, args, 'error', started);
-          if (e instanceof AppException) {
-            return { isError: true, content: [{ type: 'text' as const, text: e.message }] };
-          }
-          logger.error({ err: e, tool: def.name }, 'MCP tool failed');
-          return { isError: true, content: [{ type: 'text' as const, text: 'Internal error' }] };
-        }
+        const out = runTool(caller, scope, def, args);
+        if (out.ok) return toResult(out.value);
+        return { isError: true, content: [{ type: 'text' as const, text: out.message }] };
       });
     },
     {
@@ -175,5 +182,83 @@ export const McpService = defineProvider('McpService', (inject) => {
         if (entry.n === 0) callers.delete(token);
       }
     },
+
+    /**
+     * The same tools for an in-process caller (the dashboard assistant), limited to `projectIds`. Arguments
+     * are validated with each tool's schema here, since no MCP SDK sits in between. Calls are audited under
+     * `actor` with no token. Results longer than `maxChars` are cut with a note.
+     */
+    local(
+      who: { adminId: string; actor: string },
+      projectIds: string[],
+      maxChars: number,
+    ): LocalTools {
+      const scope = scopeFor(projectIds);
+      const defs = defineTools(reads, scope);
+      const byName = new Map(defs.map((d) => [d.name, d]));
+      const caller: Caller = {
+        tokenId: null,
+        adminId: who.adminId,
+        actor: who.actor,
+        deniedMessage:
+          "That project is outside this chat. Only the chat's own project can be read.",
+      };
+      return {
+        declarations: defs.map((d) => ({
+          name: d.name,
+          description: `${d.title}. ${d.description}`,
+          parameters: toolJsonSchema(d.input),
+        })),
+        call(name, rawArgs) {
+          const def = byName.get(name);
+          if (!def) return { ok: false, text: `Unknown tool: ${name}` };
+          const parsed = def.input.safeParse(rawArgs ?? {});
+          if (!parsed.success) {
+            const issues = parsed.error.issues
+              .slice(0, 5)
+              .map((i) => `${i.path.join('.') || 'args'}: ${i.message}`);
+            return { ok: false, text: `Invalid arguments. ${issues.join('; ')}` };
+          }
+          const out = runTool(caller, scope, def, parsed.data as Record<string, unknown>);
+          if (!out.ok) return { ok: false, text: out.message };
+          let text = JSON.stringify(out.value);
+          if (text.length > maxChars) {
+            text = `${text.slice(0, maxChars)}… (result cut: use a smaller limit, a narrower range or a cursor)`;
+          }
+          return { ok: true, text };
+        },
+      };
+    },
   };
 });
+
+/** Who a tool call is audited as. `tokenId` is null for in-process callers. */
+interface Caller {
+  tokenId: string | null;
+  adminId: string;
+  actor: string;
+  deniedMessage: string;
+}
+
+export interface LocalToolDeclaration {
+  name: string;
+  description: string;
+  /** JSON Schema of the arguments (an object). */
+  parameters: Record<string, unknown>;
+}
+
+export interface LocalTools {
+  declarations: LocalToolDeclaration[];
+  /** Never throws: a failure comes back as `ok: false` with a message safe to show the model. */
+  call(name: string, args: unknown): { ok: boolean; text: string };
+}
+
+/** The tool's zod input as plain JSON Schema, without the keys model APIs reject. */
+function toolJsonSchema(input: z.ZodType): Record<string, unknown> {
+  const schema = z.toJSONSchema(input, { io: 'input', unrepresentable: 'any' }) as Record<
+    string,
+    unknown
+  >;
+  delete schema.$schema;
+  return schema;
+}

@@ -3877,8 +3877,10 @@ or you can use record.mirror to access the mirror instance during recording.`,
           }
         }
       }
-      async function _(e = !1) {
-        (s !== void 0 && (clearTimeout(s), (s = void 0)), m(), await g(e));
+      async function _(t = !1) {
+        s !== void 0 && (clearTimeout(s), (s = void 0));
+        let a = e.minDurationMs - (Date.now() - d);
+        a > 0 && !n ? p(a) : a > 0 ? ((r = []), (i = 0)) : (m(), await g(t));
       }
       let v = () => {
           n || ((n = !0), f?.(), document.removeEventListener(`visibilitychange`, y), _(!0));
@@ -3894,7 +3896,7 @@ or you can use record.mirror to access the mirror instance during recording.`,
               let l = e.context();
               if (!l) return;
               if (o && l.session_id !== o.session_id) {
-                (m(), (o = l), t.takeFullSnapshot?.(!0));
+                (m(), (o = l), (d = Date.now()), (a = 0), t.takeFullSnapshot?.(!0));
                 return;
               }
               o = l;
@@ -3907,13 +3909,26 @@ or you can use record.mirror to access the mirror instance during recording.`,
                     r.length >= 1e3 || i >= 5e5 ? _() : p(u.has(l.session_id) ? 5e3 : 1e3)));
             },
             checkoutEveryNms: 6e4,
-            sampling: { mousemove: 50, scroll: 150, input: `last` },
-            maskAllInputs: !0,
+            sampling: {
+              mousemove: 50,
+              scroll: 150,
+              input: `last`,
+              ...(e.canvas.enabled ? { canvas: e.canvas.fps } : {}),
+            },
+            maskAllInputs: e.privacy.maskAllInputs,
             maskInputOptions: { password: !0 },
-            maskTextSelector: `[data-pt-mask], [autocomplete^="cc-"]`,
-            blockSelector: `[data-pt-block], html > :not(:defined), body > :not(:defined), iframe[src^="chrome-extension://"], iframe[src^="moz-extension://"], iframe[src^="safari-web-extension://"]`,
+            maskTextSelector: e.privacy.maskAllText
+              ? `*`
+              : [`[data-pt-mask], [autocomplete^="cc-"]`, ...e.privacy.maskSelectors].join(`, `),
+            blockSelector: [
+              `[data-pt-block]`,
+              `html > :not(:defined), body > :not(:defined), iframe[src^="chrome-extension://"], iframe[src^="moz-extension://"], iframe[src^="safari-web-extension://"]`,
+              `input[autocomplete^="cc-"]`,
+              ...e.privacy.blockSelectors,
+            ].join(`, `),
             recordCrossOriginIframes: !1,
-            recordCanvas: !1,
+            recordCanvas: e.canvas.enabled,
+            dataURLOptions: { type: `image/webp`, quality: 0.6 },
           }) ?? void 0),
         document.addEventListener(`visibilitychange`, y),
         (u = /* @__PURE__ */ new Set()),

@@ -93,6 +93,14 @@ export const router = createBrowserRouter([
             }),
           },
           {
+            // One route for the new-chat page and each chat, so the page stays mounted while a new chat
+            // gets its id mid-reply.
+            path: 'assistant/:chatId?',
+            lazy: async () => ({
+              Component: (await import('../features/assistant/assistant-page.tsx')).AssistantPage,
+            }),
+          },
+          {
             path: 'ai',
             lazy: async () => ({
               Component: (await import('../features/ai/ai-page.tsx')).AiPage,

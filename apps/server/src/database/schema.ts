@@ -539,3 +539,50 @@ export const settings = sqliteTable('settings', {
   value: text('value').notNull(),
   updatedAt: integer('updated_at').notNull(),
 });
+
+/** Dashboard assistant chats, one project each. Untouched chats expire with the events retention window. */
+export const assistantChats = sqliteTable(
+  'assistant_chats',
+  {
+    id: text('id').primaryKey(),
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    adminId: text('admin_id')
+      .notNull()
+      .references(() => adminUsers.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    /** Set when the admin pins the chat; pinned chats list first, newest pin first. */
+    pinnedAt: integer('pinned_at'),
+    createdAt: integer('created_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (t) => [
+    index('assistant_chats_project_idx').on(t.projectId, t.updatedAt, t.id),
+    index('assistant_chats_updated_idx').on(t.updatedAt),
+  ],
+);
+
+/** One turn of a chat. Attachment bytes are never stored: `meta` holds their names only. */
+export const assistantMessages = sqliteTable(
+  'assistant_messages',
+  {
+    id: text('id').primaryKey(),
+    chatId: text('chat_id')
+      .notNull()
+      .references(() => assistantChats.id, { onDelete: 'cascade' }),
+    role: text('role', { enum: ['user', 'assistant'] }).notNull(),
+    text: text('text').notNull(),
+    meta: text('meta', { mode: 'json' })
+      .$type<{
+        model?: string | null;
+        attachments?: { name: string; type: string }[];
+        tools?: { name: string; ok: boolean; args?: string; ms?: number; preview?: string }[];
+        thoughts?: string;
+        error?: string | null;
+      }>()
+      .notNull(),
+    createdAt: integer('created_at').notNull(),
+  },
+  (t) => [index('assistant_messages_chat_idx').on(t.chatId, t.createdAt, t.id)],
+);
