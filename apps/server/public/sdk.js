@@ -18,14 +18,46 @@ var AppWeb = (function (e) {
     else for (let e = 0; e < 16; e++) t[e] = Math.floor(Math.random() * 256);
     return Array.from(t, (e) => e.toString(16).padStart(2, `0`)).join(``);
   }
-  let r = () => {},
-    i = (e) => {
+  let r = 16384,
+    i = /json|text\/|xml|x-www-form-urlencoded|graphql/i;
+  function a(e) {
+    let t = {};
+    try {
+      new Headers(e).forEach((e, n) => {
+        t[n] = e;
+      });
+    } catch {}
+    return t;
+  }
+  function o(e) {
+    if (typeof e == `string`) return e;
+    if (typeof URLSearchParams < `u` && e instanceof URLSearchParams) return String(e);
+  }
+  async function s(e) {
+    let t = e.headers.get(`content-type`) ?? ``;
+    if (!i.test(t) || /event-stream/i.test(t) || !e.body) return;
+    let n = e.body.getReader(),
+      a = new TextDecoder(),
+      o = ``;
+    try {
+      for (; o.length < r;) {
+        let { done: e, value: t } = await n.read();
+        if (e) break;
+        o += a.decode(t, { stream: !0 });
+      }
+    } finally {
+      n.cancel().catch(() => void 0);
+    }
+    return o.slice(0, r);
+  }
+  let c = () => {},
+    l = (e) => {
       let t = new Uint8Array(e);
       if (globalThis.crypto?.getRandomValues) globalThis.crypto.getRandomValues(t);
       else for (let n = 0; n < e; n++) t[n] = Math.floor(Math.random() * 256);
       return Array.from(t, (e) => e.toString(16).padStart(2, `0`)).join(``);
     },
-    a = (e) => {
+    u = (e) => {
       if (typeof e == `string`) return e;
       try {
         return JSON.stringify(e) ?? String(e);
@@ -33,36 +65,36 @@ var AppWeb = (function (e) {
         return String(e);
       }
     };
-  function o(e, t) {
+  function d(e, t) {
     let n = globalThis.console;
-    if (!n) return r;
-    let i = !1,
-      o = [];
-    for (let r of e) {
-      let e = n[r];
+    if (!n) return c;
+    let r = !1,
+      i = [];
+    for (let a of e) {
+      let e = n[a];
       if (typeof e != `function`) continue;
-      let s = function (...n) {
-        if (!i && n[0] !== `[app]`) {
-          i = !0;
+      let o = function (...n) {
+        if (!r && n[0] !== `[app]`) {
+          r = !0;
           try {
-            t(r === `log` ? `info` : r, n.map(a).join(` `).slice(0, 1024));
+            t(a === `log` ? `info` : a, n.map(u).join(` `).slice(0, 1024));
           } catch {
           } finally {
-            i = !1;
+            r = !1;
           }
         }
         return e.apply(this, n);
       };
-      ((n[r] = s),
-        o.push(() => {
-          n[r] === s && (n[r] = e);
+      ((n[a] = o),
+        i.push(() => {
+          n[a] === o && (n[a] = e);
         }));
     }
-    return () => o.forEach((e) => e());
+    return () => i.forEach((e) => e());
   }
-  function s(e, t) {
+  function f(e, t) {
     let n = globalThis,
-      i = (t) => {
+      r = (t) => {
         let n = t;
         if ((!n.message && !n.error) || (!n.error && n.message === `Script error.`)) return;
         let r = n.error;
@@ -73,7 +105,7 @@ var AppWeb = (function (e) {
           source: `window.onerror`,
         });
       },
-      o = (t) => {
+      i = (t) => {
         let n = t.reason;
         n instanceof Error
           ? e({
@@ -84,20 +116,20 @@ var AppWeb = (function (e) {
             })
           : e({
               name: `UnhandledRejection`,
-              message: a(n),
+              message: u(n),
               stack: ``,
               source: `unhandledrejection`,
             });
       };
-    (n.addEventListener(`error`, i), n.addEventListener(`unhandledrejection`, o));
-    let s = r;
+    (n.addEventListener(`error`, r), n.addEventListener(`unhandledrejection`, i));
+    let a = c;
     if (t && n.console) {
       let t = n.console.error,
         r = function (...n) {
           try {
             e({
               name: `ConsoleError`,
-              message: n.map(a).join(` `),
+              message: n.map(u).join(` `),
               stack: /* @__PURE__ */ Error().stack ?? ``,
               source: `console`,
             });
@@ -105,22 +137,30 @@ var AppWeb = (function (e) {
           return t.apply(this, n);
         };
       ((n.console.error = r),
-        (s = () => {
+        (a = () => {
           n.console.error === r && (n.console.error = t);
         }));
     }
     return () => {
-      (n.removeEventListener(`error`, i), n.removeEventListener(`unhandledrejection`, o), s());
+      (n.removeEventListener(`error`, r), n.removeEventListener(`unhandledrejection`, i), a());
     };
   }
-  function c() {
-    let e = i(16);
-    return { requestId: n(), traceId: e, traceparent: `00-${e}-${i(8)}-01` };
+  let p = { headers: !1, request: !1, response: !1 };
+  function m(e) {
+    try {
+      return e.capture?.() ?? p;
+    } catch {
+      return p;
+    }
   }
-  function l(e) {
+  function h() {
+    let e = l(16);
+    return { requestId: n(), traceId: e, traceparent: `00-${e}-${l(8)}-01` };
+  }
+  function g(e) {
     let t = globalThis,
       n = [],
-      r = (e) => {
+      c = (e) => {
         try {
           return new URL(e, t.location.href).href;
         } catch {
@@ -128,106 +168,146 @@ var AppWeb = (function (e) {
         }
       };
     if (typeof t.fetch == `function`) {
-      let i = t.fetch,
-        a = function (n, a) {
-          let o = null;
+      let r = t.fetch,
+        i = function (n, i) {
+          let l = null;
           try {
-            o = r(typeof n == `string` || n instanceof URL ? String(n) : n.url);
+            l = c(typeof n == `string` || n instanceof URL ? String(n) : n.url);
           } catch {
-            o = null;
+            l = null;
           }
-          if (!o || e.ignore(o)) return i.call(t, n, a);
+          if (!l || e.ignore(l)) return r.call(t, n, i);
           e.onStart?.();
-          let s = a,
-            l;
+          let u = i,
+            d;
           try {
-            if (e.propagate(o)) {
-              l = c();
+            if (e.propagate(l)) {
+              d = h();
               let e = new Headers(
-                a?.headers ?? (typeof Request < `u` && n instanceof Request ? n.headers : void 0),
+                i?.headers ?? (typeof Request < `u` && n instanceof Request ? n.headers : void 0),
               );
-              (e.has(`x-request-id`) || e.set(`x-request-id`, l.requestId),
-                e.has(`traceparent`) || e.set(`traceparent`, l.traceparent),
-                (s = { ...a, headers: e }));
+              (e.has(`x-request-id`) || e.set(`x-request-id`, d.requestId),
+                e.has(`traceparent`) || e.set(`traceparent`, d.traceparent),
+                (u = { ...i, headers: e }));
             }
           } catch {
-            ((l = void 0), (s = a));
+            ((d = void 0), (u = i));
           }
-          let u = (a?.method ?? (n instanceof Request ? n.method : `GET`)).toUpperCase(),
-            d = performance.now(),
-            f = (t) => {
+          let f = (i?.method ?? (n instanceof Request ? n.method : `GET`)).toUpperCase(),
+            p = performance.now(),
+            g = m(e),
+            _ = {};
+          try {
+            (g.headers &&
+              (_.reqHeaders = a(
+                u?.headers ?? (typeof Request < `u` && n instanceof Request ? n.headers : void 0),
+              )),
+              g.request && (_.reqBody = o(i?.body)));
+          } catch {}
+          let v = (t) => {
               try {
                 e.onRequest({
-                  method: u,
-                  target: o,
+                  method: f,
+                  target: l,
                   status: t,
-                  durationMs: Math.round(performance.now() - d),
-                  requestId: l?.requestId,
-                  traceId: l?.traceId,
+                  durationMs: Math.round(performance.now() - p),
+                  requestId: d?.requestId,
+                  traceId: d?.traceId,
+                  detail: _,
                 });
               } catch {}
             },
-            p = i.call(t, n, s);
+            y = r.call(t, n, u);
           return (
-            p.then(
-              (e) => f(e.status),
-              () => f(0),
+            y.then(
+              async (e) => {
+                try {
+                  (g.headers && (_.resHeaders = a(e.headers)),
+                    g.response && (_.resBody = await s(e.clone())));
+                } catch {}
+                v(e.status);
+              },
+              () => v(0),
             ),
-            p
+            y
           );
         };
-      ((t.fetch = a),
+      ((t.fetch = i),
         n.push(() => {
-          t.fetch === a && (t.fetch = i);
+          t.fetch === i && (t.fetch = r);
         }));
     }
     if (typeof t.XMLHttpRequest == `function`) {
-      let i = t.XMLHttpRequest.prototype,
-        { open: a, send: o } = i,
-        s = /* @__PURE__ */ new WeakMap();
-      ((i.open = function (...e) {
+      let a = t.XMLHttpRequest.prototype,
+        { open: s, send: l, setRequestHeader: u } = a,
+        d = /* @__PURE__ */ new WeakMap(),
+        f = /* @__PURE__ */ new WeakMap();
+      ((a.open = function (...e) {
         try {
-          let t = r(String(e[1]));
-          t && s.set(this, { method: String(e[0]).toUpperCase(), url: t });
+          let t = c(String(e[1]));
+          t && f.set(this, { method: String(e[0]).toUpperCase(), url: t });
         } catch {}
-        return Reflect.apply(a, this, e);
+        return Reflect.apply(s, this, e);
       }),
-        (i.send = function (...t) {
-          let n = s.get(this);
+        (a.setRequestHeader = function (e, t) {
+          try {
+            let n = d.get(this) ?? {};
+            ((n[String(e)] = String(t)), d.set(this, n));
+          } catch {}
+          return Reflect.apply(u, this, [e, t]);
+        }),
+        (a.send = function (...t) {
+          let n = f.get(this);
           if (n && !e.ignore(n.url)) {
             e.onStart?.();
             try {
-              let t;
+              let a;
               e.propagate(n.url) &&
-                ((t = c()),
-                this.setRequestHeader(`x-request-id`, t.requestId),
-                this.setRequestHeader(`traceparent`, t.traceparent));
-              let r = performance.now();
-              this.addEventListener(`loadend`, () => {
-                try {
-                  e.onRequest({
-                    method: n.method,
-                    target: n.url,
-                    status: this.status,
-                    durationMs: Math.round(performance.now() - r),
-                    requestId: t?.requestId,
-                    traceId: t?.traceId,
-                  });
-                } catch {}
-              });
+                ((a = h()),
+                this.setRequestHeader(`x-request-id`, a.requestId),
+                this.setRequestHeader(`traceparent`, a.traceparent));
+              let s = performance.now(),
+                c = m(e),
+                l = {};
+              (c.request && (l.reqBody = o(t[0])),
+                c.headers && (l.reqHeaders = { ...d.get(this) }),
+                this.addEventListener(`loadend`, () => {
+                  try {
+                    if (c.headers) {
+                      l.resHeaders = {};
+                      for (let e of this.getAllResponseHeaders().trim().split(/\r?\n/)) {
+                        let t = e.indexOf(`:`);
+                        t > 0 && (l.resHeaders[e.slice(0, t).trim()] = e.slice(t + 1).trim());
+                      }
+                    }
+                    (c.response &&
+                      (this.responseType === `` || this.responseType === `text`) &&
+                      i.test(this.getResponseHeader(`content-type`) ?? ``) &&
+                      (l.resBody = this.responseText.slice(0, r)),
+                      e.onRequest({
+                        method: n.method,
+                        target: n.url,
+                        status: this.status,
+                        durationMs: Math.round(performance.now() - s),
+                        requestId: a?.requestId,
+                        traceId: a?.traceId,
+                        detail: l,
+                      }));
+                  } catch {}
+                }));
             } catch {}
           }
-          return Reflect.apply(o, this, t);
+          return Reflect.apply(l, this, t);
         }),
         n.push(() => {
-          ((i.open = a), (i.send = o));
+          ((a.open = s), (a.send = l), (a.setRequestHeader = u));
         }));
     }
     return () => {
       for (let e of n) e();
     };
   }
-  function u(e) {
+  function _(e) {
     let t = globalThis.history,
       n = globalThis.window,
       { pushState: r, replaceState: i } = t,
@@ -252,10 +332,10 @@ var AppWeb = (function (e) {
       }
     );
   }
-  function d(e) {
+  function v(e) {
     '@babel/helpers - typeof';
     return (
-      (d =
+      (v =
         typeof Symbol == `function` && typeof Symbol.iterator == `symbol`
           ? function (e) {
               return typeof e;
@@ -268,39 +348,39 @@ var AppWeb = (function (e) {
                 ? `symbol`
                 : typeof e;
             }),
-      d(e)
+      v(e)
     );
   }
-  function f(e, t) {
-    if (d(e) != `object` || !e) return e;
+  function y(e, t) {
+    if (v(e) != `object` || !e) return e;
     var n;
     if (typeof Symbol < `u` && (n = e[Symbol.toPrimitive]) !== void 0) {
       var r = n.call(e, t || `default`);
-      if (d(r) != `object`) return r;
+      if (v(r) != `object`) return r;
       throw TypeError(`@@toPrimitive must return a primitive value.`);
     }
     return (t === `string` ? String : Number)(e);
   }
-  function p(e) {
-    var t = f(e, `string`);
-    return d(t) == `symbol` ? t : t + ``;
+  function b(e) {
+    var t = y(e, `string`);
+    return v(t) == `symbol` ? t : t + ``;
   }
-  function m(e, t, n) {
+  function x(e, t, n) {
     return (
-      (t = p(t)) in e
+      (t = b(t)) in e
         ? Object.defineProperty(e, t, { value: n, enumerable: !0, configurable: !0, writable: !0 })
         : (e[t] = n),
       e
     );
   }
-  let h = 5e3,
-    g = `a[href], button, summary, [role="button"], [role="link"], [role="menuitem"], [role="tab"]`,
-    _ = (e) => e.clientX + (globalThis.scrollX || 0),
-    v = (e) => e.clientY + (globalThis.scrollY || 0),
-    y = (e) => (e && e.nodeType === 1 ? e : null),
-    b = /* @__PURE__ */ new WeakMap();
-  function x(e) {
-    let t = b.get(e);
+  let S = 5e3,
+    C = `a[href], button, summary, [role="button"], [role="link"], [role="menuitem"], [role="tab"]`,
+    w = (e) => e.clientX + (globalThis.scrollX || 0),
+    T = (e) => e.clientY + (globalThis.scrollY || 0),
+    E = (e) => (e && e.nodeType === 1 ? e : null),
+    D = /* @__PURE__ */ new WeakMap();
+  function O(e) {
+    let t = D.get(e);
     if (t) return t;
     let n = [],
       r = e;
@@ -325,22 +405,22 @@ var AppWeb = (function (e) {
       (n.unshift(t), (r = o));
     }
     let i = n.join(` > `).slice(0, 300) || e.tagName.toLowerCase();
-    return (b.set(e, i), i);
+    return (D.set(e, i), i);
   }
-  function S(e, t, n) {
+  function k(e, t, n) {
     if (!(n > 0) || e < 0 || t < 0) return null;
     let r = Math.min(49, Math.floor((e / n) * 50)),
       i = Math.floor(t / 50);
     return i < 2e3 ? [r, i] : null;
   }
-  let C = () => Math.max(document.documentElement?.scrollWidth ?? 0, globalThis.innerWidth || 0);
-  function w(e, t, n) {
-    let r = S(t, n, C());
+  let ee = () => Math.max(document.documentElement?.scrollWidth ?? 0, globalThis.innerWidth || 0);
+  function A(e, t, n) {
+    let r = k(t, n, ee());
     if (!r) return;
     let i = `${r[0]}:${r[1]}`;
     (!e.has(i) && e.size >= 600) || e.set(i, (e.get(i) ?? 0) + 1);
   }
-  function T(e) {
+  function j(e) {
     return [...e]
       .map(([e, t]) => {
         let [n, r] = e.split(`:`).map(Number);
@@ -349,29 +429,29 @@ var AppWeb = (function (e) {
       .sort((e, t) => t[2] - e[2])
       .slice(0, 150);
   }
-  var E = class {
+  var te = class {
     constructor(e, t = Date.now) {
       ((this.on = e),
         (this.now = t),
-        m(this, `recent`, []),
-        m(this, `rageActive`, !1),
-        m(this, `clicksSent`, 0),
-        m(this, `pending`, /* @__PURE__ */ new Set()),
-        m(this, `mutations`, 0),
-        m(this, `observer`, void 0),
-        m(this, `cleanups`, []),
-        m(this, `s`, void 0),
-        m(this, `pageStart`, 0),
-        m(this, `lastActivity`, 0),
-        m(this, `lastMove`, null),
-        m(this, `lastVector`, null),
-        m(this, `hover`, null),
-        m(this, `dwell`, /* @__PURE__ */ new Map()),
-        m(this, `formFocus`, !1),
-        m(this, `formSubmit`, !1),
-        m(this, `hiddenAt`, null),
-        m(this, `clickCells`, /* @__PURE__ */ new Map()),
-        m(this, `moveCells`, /* @__PURE__ */ new Map()),
+        x(this, `recent`, []),
+        x(this, `rageActive`, !1),
+        x(this, `clicksSent`, 0),
+        x(this, `pending`, /* @__PURE__ */ new Set()),
+        x(this, `mutations`, 0),
+        x(this, `observer`, void 0),
+        x(this, `cleanups`, []),
+        x(this, `s`, void 0),
+        x(this, `pageStart`, 0),
+        x(this, `lastActivity`, 0),
+        x(this, `lastMove`, null),
+        x(this, `lastVector`, null),
+        x(this, `hover`, null),
+        x(this, `dwell`, /* @__PURE__ */ new Map()),
+        x(this, `formFocus`, !1),
+        x(this, `formSubmit`, !1),
+        x(this, `hiddenAt`, null),
+        x(this, `clickCells`, /* @__PURE__ */ new Map()),
+        x(this, `moveCells`, /* @__PURE__ */ new Map()),
         this.newPage());
     }
     start() {
@@ -461,7 +541,7 @@ var AppWeb = (function (e) {
       this.closeHover(e);
       let t = this.s.idle_ms,
         n = this.hiddenAt ?? e;
-      n - this.lastActivity >= h && (t += n - this.lastActivity);
+      n - this.lastActivity >= S && (t += n - this.lastActivity);
       let r = [...this.dwell]
         .map(([e, t]) => ({ selector: e, ms: Math.round(t) }))
         .sort((e, t) => t.ms - e.ms)
@@ -472,26 +552,26 @@ var AppWeb = (function (e) {
         hover_dwell: r,
         move_distance_px: Math.round(this.s.move_distance_px),
         form_abandon: this.formFocus && !this.formSubmit,
-        click_cells: T(this.clickCells),
-        move_cells: T(this.moveCells),
+        click_cells: j(this.clickCells),
+        move_cells: j(this.moveCells),
       };
     }
     activity() {
       let e = this.now(),
         t = e - this.lastActivity;
-      (t >= h && this.hiddenAt === null && (this.s.idle_ms += t), (this.lastActivity = e));
+      (t >= S && this.hiddenAt === null && (this.s.idle_ms += t), (this.lastActivity = e));
     }
     onClick(e) {
       let t = this.now();
       (t - this.lastActivity >= 6e4 && this.hiddenAt === null && (this.s.long_idle_click = !0),
         this.activity());
-      let n = y(e.target);
+      let n = E(e.target);
       if (!n) return;
-      let r = Math.round(_(e)),
-        i = Math.round(v(e)),
-        a = { selector: x(n), x: r, y: i };
+      let r = Math.round(w(e)),
+        i = Math.round(T(e)),
+        a = { selector: O(n), x: r, y: i };
       ((this.s.clicks += 1),
-        w(this.clickCells, r, i),
+        A(this.clickCells, r, i),
         this.s.time_to_first_click_ms === null &&
           (this.s.time_to_first_click_ms = t - this.pageStart),
         this.clicksSent < 200 && ((this.clicksSent += 1), this.on.click(a)),
@@ -512,7 +592,7 @@ var AppWeb = (function (e) {
         this.watchForDead(n, a));
     }
     watchForDead(e, t) {
-      if (!e.closest(g)) return;
+      if (!e.closest(C)) return;
       let n = { mutations: this.mutations, href: globalThis.location?.href },
         r = setTimeout(() => {
           (this.pending.delete(r),
@@ -527,8 +607,8 @@ var AppWeb = (function (e) {
       this.activity();
       let n = this.lastMove;
       if (n && t - n.ts < 50) return;
-      let r = _(e),
-        i = v(e);
+      let r = w(e),
+        i = T(e);
       if (n) {
         let e = r - n.x,
           t = i - n.y,
@@ -540,13 +620,13 @@ var AppWeb = (function (e) {
             (this.lastVector = { dx: e, dy: t }));
         } else return;
       }
-      ((this.lastMove = { x: r, y: i, ts: t }), w(this.moveCells, r, i));
+      ((this.lastMove = { x: r, y: i, ts: t }), A(this.moveCells, r, i));
     }
     onHover(e) {
       let t = this.now();
       this.closeHover(t);
-      let n = y(e.target)?.closest(g) ?? null;
-      this.hover = n ? { selector: x(n), since: t } : null;
+      let n = E(e.target)?.closest(C) ?? null;
+      this.hover = n ? { selector: O(n), since: t } : null;
     }
     closeHover(e) {
       if (!this.hover) return;
@@ -564,11 +644,74 @@ var AppWeb = (function (e) {
       r > this.s.scroll_max_pct && (this.s.scroll_max_pct = r);
     }
   };
-  let D = `_app_sid`;
-  function O(e, t = Date.now) {
+  let M = {
+      recordSessions: !0,
+      consoleLogs: { enabled: !0, levels: [`error`, `warn`] },
+      canvas: { enabled: !1, fps: 4 },
+      conditions: {
+        sampleRate: 1,
+        minDurationSeconds: 0,
+        urlAllow: [],
+        urlBlock: [],
+        eventTriggers: [],
+        maxSessionMinutes: 60,
+      },
+      privacy: { maskAllInputs: !0, maskAllText: !1, maskSelectors: [], blockSelectors: [] },
+      network: { timings: !0, ignoreUrls: [], headers: !1, requestBody: !1, responseBody: !1 },
+    },
+    N = `_app_cfg`;
+  function P(e) {
+    let t = e && typeof e == `object` ? e : {},
+      n = M;
+    return {
+      recordSessions: t.recordSessions ?? n.recordSessions,
+      consoleLogs: { ...n.consoleLogs, ...t.consoleLogs },
+      canvas: { ...n.canvas, ...t.canvas },
+      conditions: { ...n.conditions, ...t.conditions },
+      privacy: { ...n.privacy, ...t.privacy },
+      network: { ...n.network, ...t.network },
+    };
+  }
+  function ne(e) {
+    try {
+      let t = e.get(N);
+      return P(t ? JSON.parse(t) : null);
+    } catch {
+      return M;
+    }
+  }
+  async function re(e, t) {
+    try {
+      let n = new AbortController(),
+        r = setTimeout(() => n.abort(), 2500);
+      try {
+        let r = await globalThis.fetch(
+          `${e.replace(/\/+$/, ``)}/v1/config?key=${encodeURIComponent(t)}`,
+          { credentials: `omit`, mode: `cors`, signal: n.signal },
+        );
+        return r.ok ? P(await r.json()) : null;
+      } finally {
+        clearTimeout(r);
+      }
+    } catch {
+      return null;
+    }
+  }
+  function F(e, t) {
+    return e.some((e) => {
+      if (!e.includes(`*`)) return t.includes(e);
+      let n = e
+        .split(`*`)
+        .map((e) => e.replace(/[.+?^${}()|[\]\\]/g, `\\$&`))
+        .join(`.*`);
+      return new RegExp(n).test(t);
+    });
+  }
+  let I = `_app_sid`;
+  function L(e, t = Date.now) {
     let r = () => {
       try {
-        let t = e.get(D);
+        let t = e.get(I);
         return t ? JSON.parse(t) : null;
       } catch {
         return null;
@@ -580,7 +723,7 @@ var AppWeb = (function (e) {
           a = r();
         return (
           !a || i - a.l > 18e5 || i - a.s > 864e5 ? (a = { id: n(), s: i, l: i }) : (a.l = i),
-          e.set(D, JSON.stringify(a)),
+          e.set(I, JSON.stringify(a)),
           a.id
         );
       },
@@ -590,11 +733,11 @@ var AppWeb = (function (e) {
         return n && e - n.l <= 18e5 && e - n.s <= 864e5 ? n.id : null;
       },
       clear() {
-        e.remove(D);
+        e.remove(I);
       },
     };
   }
-  function k() {
+  function R() {
     let e = /* @__PURE__ */ new Map(),
       t = null;
     try {
@@ -627,23 +770,23 @@ var AppWeb = (function (e) {
       },
     };
   }
-  let A = 6e4,
-    j = (e, t) =>
+  let z = 6e4,
+    ie = (e, t) =>
       e.session_id === t.session_id && e.anon_id === t.anon_id && e.user_id === t.user_id;
-  async function M(e) {
+  async function ae(e) {
     let t = new Blob([e]).stream().pipeThrough(new CompressionStream(`gzip`));
     return new Response(t).blob();
   }
-  var N = class {
+  var oe = class {
     constructor(e) {
       ((this.opts = e),
-        m(this, `queue`, []),
-        m(this, `pending`, null),
-        m(this, `busy`, !1),
-        m(this, `timer`, void 0),
-        m(this, `dueAt`, 1 / 0),
-        m(this, `stopped`, !1),
-        m(this, `blockedUntil`, 0));
+        x(this, `queue`, []),
+        x(this, `pending`, null),
+        x(this, `busy`, !1),
+        x(this, `timer`, void 0),
+        x(this, `dueAt`, 1 / 0),
+        x(this, `stopped`, !1),
+        x(this, `blockedUntil`, 0));
     }
     enqueue(e, t, n) {
       this.stopped ||
@@ -715,7 +858,7 @@ var AppWeb = (function (e) {
       let e = this.queue[0];
       if (!e) return null;
       let t = 0;
-      for (; t < 50 && this.queue[t] && j(this.queue[t].ctx, e.ctx);) t += 1;
+      for (; t < 50 && this.queue[t] && ie(this.queue[t].ctx, e.ctx);) t += 1;
       let r = this.queue.splice(0, t);
       return {
         batch_id: n(),
@@ -733,7 +876,7 @@ var AppWeb = (function (e) {
           r = t;
         if (t.length > 1024 && typeof CompressionStream < `u`)
           try {
-            ((r = await M(t)), (n[`content-encoding`] = `gzip`));
+            ((r = await ae(t)), (n[`content-encoding`] = `gzip`));
           } catch {
             r = t;
           }
@@ -741,7 +884,7 @@ var AppWeb = (function (e) {
           method: `POST`,
           headers: n,
           body: r,
-          keepalive: t.length < A,
+          keepalive: t.length < z,
           credentials: `omit`,
           mode: `cors`,
         });
@@ -766,7 +909,7 @@ var AppWeb = (function (e) {
         )
           return;
       } catch {}
-      t.length < A &&
+      t.length < z &&
         globalThis
           .fetch(this.opts.endpoint, {
             method: `POST`,
@@ -779,47 +922,59 @@ var AppWeb = (function (e) {
           .catch(() => {});
     }
   };
-  let P = `_app_anon`,
-    F = `_app_uid`,
-    I = `_app_optout`,
-    L = `_app_rseq`,
-    R = () => {
-      let e = globalThis.navigator,
-        t = globalThis;
-      return e?.doNotTrack === `1` || t.doNotTrack === `1` || e?.msDoNotTrack === `1`;
-    };
-  function z(e) {
+  let B = `_app_anon`,
+    V = `_app_uid`,
+    H = `_app_optout`,
+    U = `_app_rseq`,
+    W = `_app_arm`,
+    G = 4096,
+    K = /auth|cookie|token|secret|key|session|pass/i;
+  function q(e) {
+    let t = {};
+    for (let [n, r] of Object.entries(e).slice(0, 30))
+      t[n.toLowerCase()] = K.test(n) ? `[redacted]` : String(r).slice(0, 200);
+    return t;
+  }
+  let J = () => {
+    let e = globalThis.navigator,
+      t = globalThis;
+    return e?.doNotTrack === `1` || t.doNotTrack === `1` || e?.msDoNotTrack === `1`;
+  };
+  function se(e) {
     let t = parseInt(e.replace(/-/g, ``).slice(0, 8), 16);
     return Number.isFinite(t) ? t / 4294967296 : 0;
   }
-  var B = class {
+  var ce = class {
     constructor(e, t) {
       ((this.opts = e),
         (this.loadReplay = t),
-        m(this, `store`, k()),
-        m(this, `session`, O(this.store)),
-        m(this, `transport`, void 0),
-        m(this, `anonId`, void 0),
-        m(this, `userId`, void 0),
-        m(this, `active`, void 0),
-        m(this, `stopNavigation`, null),
-        m(this, `lastUrl`, ``),
-        m(this, `pageHref`, ``),
-        m(this, `pageStart`, 0),
-        m(this, `leaveSent`, !1),
-        m(this, `firstEventSent`, !1),
-        m(this, `errorBudget`, { windowStart: 0, used: 0 }),
-        m(this, `logBudget`, { windowStart: 0, used: 0 }),
-        m(this, `lastFailedRequest`, null),
-        m(this, `cleanups`, []),
-        m(this, `interactions`, null),
-        m(this, `replay`, null),
-        m(this, `replayStarting`, !1));
+        x(this, `store`, R()),
+        x(this, `session`, L(this.store)),
+        x(this, `transport`, void 0),
+        x(this, `anonId`, void 0),
+        x(this, `userId`, void 0),
+        x(this, `active`, void 0),
+        x(this, `stopNavigation`, null),
+        x(this, `lastUrl`, ``),
+        x(this, `pageHref`, ``),
+        x(this, `pageStart`, 0),
+        x(this, `leaveSent`, !1),
+        x(this, `firstEventSent`, !1),
+        x(this, `errorBudget`, { windowStart: 0, used: 0 }),
+        x(this, `logBudget`, { windowStart: 0, used: 0 }),
+        x(this, `lastFailedRequest`, null),
+        x(this, `cleanups`, []),
+        x(this, `interactions`, null),
+        x(this, `replay`, null),
+        x(this, `replayStarting`, !1),
+        x(this, `remote`, void 0),
+        x(this, `remoteLoaded`, !1));
       let n = e.respectDoNotTrack ?? !0;
-      ((this.active = !(n && R()) && this.store.get(I) !== `1`),
-        (this.anonId = this.store.get(P) ?? ``),
-        (this.userId = this.store.get(F)),
-        (this.transport = new N({
+      ((this.active = !(n && J()) && this.store.get(H) !== `1`),
+        (this.remote = ne(this.store)),
+        (this.anonId = this.store.get(B) ?? ``),
+        (this.userId = this.store.get(V)),
+        (this.transport = new oe({
           endpoint: `${e.host.replace(/\/+$/, ``)}/v1/e`,
           key: e.key,
           flushIntervalMs: e.flushIntervalMs ?? 5e3,
@@ -836,7 +991,7 @@ var AppWeb = (function (e) {
         this.log(`inactive (Do Not Track or opted out)`);
         return;
       }
-      (this.ensureAnon(), (this.stopNavigation = u(() => this.onNavigate())));
+      (this.ensureAnon(), (this.stopNavigation = _(() => this.onNavigate())));
       let e = () => {
           document.visibilityState === `hidden` ? this.leave(!0) : (this.leaveSent = !1);
         },
@@ -848,12 +1003,13 @@ var AppWeb = (function (e) {
           () => globalThis.removeEventListener(`pagehide`, t),
         ),
         (this.opts.errors ?? !0) &&
-          this.cleanups.push(s((e) => this.onError(e), this.opts.captureConsole ?? !1)));
-      let n = this.opts.console ?? [`error`, `warn`];
+          this.cleanups.push(f((e) => this.onError(e), this.opts.captureConsole ?? !1)));
+      let n = this.remote.consoleLogs,
+        r = !n.enabled || this.opts.console === !1 ? [] : (this.opts.console ?? n.levels);
       if (
-        (n && n.length > 0 && this.cleanups.push(o(n, (e, t) => this.onConsole(e, t))),
+        (r.length > 0 && this.cleanups.push(d(r, (e, t) => this.onConsole(e, t))),
         (this.opts.behavior ?? !0) &&
-          ((this.interactions = new E({
+          ((this.interactions = new te({
             click: (e) => this.active && this.add(`click`, { ...e }),
             rageClick: (e) => this.active && this.add(`rage_click`, { ...e }),
             deadClick: (e) => this.active && this.add(`dead_click`, { ...e }),
@@ -865,15 +1021,20 @@ var AppWeb = (function (e) {
         let e = `${this.opts.host.replace(/\/+$/, ``)}/v1/`,
           t = this.opts.tracePropagationTargets ?? [globalThis.location.origin];
         this.cleanups.push(
-          l({
+          g({
             ignore: (t) => t.startsWith(e),
             propagate: (e) => t.some((t) => (typeof t == `string` ? e.startsWith(t) : t.test(e))),
             onRequest: (e) => this.onRequest(e),
+            capture: () => ({
+              headers: this.remote.network.headers,
+              request: this.remote.network.requestBody,
+              response: this.remote.network.responseBody,
+            }),
             onStart: () => this.interactions?.noteNetwork(),
           }),
         );
       }
-      (this.pageview(!0), this.startReplay());
+      (this.pageview(!0), this.loadRemote());
     }
     stop() {
       (this.replay?.stop(),
@@ -887,13 +1048,16 @@ var AppWeb = (function (e) {
       this.active &&
         e &&
         ((this.userId = String(e).slice(0, 256)),
-        this.store.set(F, this.userId),
+        this.store.set(V, this.userId),
         this.add(`identify`, { userId: this.userId, ...(t ? { traits: t } : {}) }));
     }
     track(e, t) {
-      this.active &&
-        e &&
-        this.add(`custom`, { name: String(e).slice(0, 200), ...(t ? { props: t } : {}) });
+      if (!this.active || !e) return;
+      this.add(`custom`, { name: String(e).slice(0, 200), ...(t ? { props: t } : {}) });
+      let n = this.session.peek();
+      n &&
+        this.remote.conditions.eventTriggers.includes(e) &&
+        (this.store.set(W, n), this.syncReplay());
     }
     captureException(e, t) {
       if (!this.active) return;
@@ -905,16 +1069,16 @@ var AppWeb = (function (e) {
     }
     reset() {
       ((this.userId = null),
-        this.store.remove(F),
-        this.store.remove(P),
+        this.store.remove(V),
+        this.store.remove(B),
         this.session.clear(),
         (this.anonId = ``),
         this.active && this.ensureAnon());
     }
     optOut() {
-      (this.store.set(I, `1`),
-        this.store.remove(P),
-        this.store.remove(F),
+      (this.store.set(H, `1`),
+        this.store.remove(B),
+        this.store.remove(V),
         this.session.clear(),
         (this.anonId = ``),
         (this.userId = null),
@@ -924,16 +1088,45 @@ var AppWeb = (function (e) {
         this.transport.clear());
     }
     optIn() {
-      this.store.remove(I);
+      this.store.remove(H);
       let e = this.active;
-      ((this.active = !((this.opts.respectDoNotTrack ?? !0) && R())),
+      ((this.active = !((this.opts.respectDoNotTrack ?? !0) && J())),
         this.active &&
           !e &&
           (this.ensureAnon(),
-          this.stopNavigation ? (this.pageview(!0), this.startReplay()) : this.start()));
+          this.stopNavigation ? (this.pageview(!0), this.syncReplay()) : this.start()));
     }
     flush() {
       return this.transport.flush();
+    }
+    async loadRemote() {
+      let e = await re(this.opts.host, this.opts.key);
+      (e && ((this.remote = e), this.store.set(N, JSON.stringify(e))),
+        (this.remoteLoaded = !0),
+        this.syncReplay());
+    }
+    replayWanted() {
+      let e = this.opts.replay,
+        t = this.remote.conditions;
+      if (e === !1 || !this.remote.recordSessions) return !1;
+      let n = globalThis.location.href.split(`#`)[0] ?? ``;
+      if (F(t.urlBlock, n)) return !1;
+      let r = this.session.peek(),
+        i = Math.min(1, Math.max(0, Math.min(e?.sampleRate ?? 1, t.sampleRate)));
+      return !r || se(r) >= i
+        ? !1
+        : (t.urlAllow.length === 0 && t.eventTriggers.length === 0) || this.store.get(W) === r
+          ? !0
+          : F(t.urlAllow, n)
+            ? (this.store.set(W, r), !0)
+            : !1;
+    }
+    syncReplay() {
+      if (!this.remoteLoaded || !this.active) return;
+      let e = this.replayWanted();
+      e && !this.replay
+        ? this.startReplay()
+        : !e && this.replay && (this.replay.stop(), (this.replay = null));
     }
     startReplay() {
       let e = this.opts.replay;
@@ -946,16 +1139,13 @@ var AppWeb = (function (e) {
         typeof MutationObserver > `u`
       )
         return;
-      let t = Math.min(1, Math.max(0, e?.sampleRate ?? 1)),
-        n = this.session.peek();
-      if (!n || z(n) >= t) return;
       this.replayStarting = !0;
-      let r = `${this.opts.host.replace(/\/+$/, ``)}/v1/r`;
+      let t = `${this.opts.host.replace(/\/+$/, ``)}/v1/r`;
       this.loadReplay()
-        .then((t) => {
+        .then((n) => {
           this.active &&
-            (this.replay = t.startReplay({
-              endpoint: r,
+            (this.replay = n.startReplay({
+              endpoint: t,
               key: this.opts.key,
               context: () => {
                 let e = this.session.peek();
@@ -963,7 +1153,13 @@ var AppWeb = (function (e) {
               },
               flushEvents: () => this.transport.flush(),
               nextSeq: (e) => this.nextReplaySeq(e),
-              maxSessionMinutes: e?.maxSessionMinutes ?? 60,
+              maxSessionMinutes: Math.min(
+                e?.maxSessionMinutes ?? 60,
+                this.remote.conditions.maxSessionMinutes,
+              ),
+              minDurationMs: this.remote.conditions.minDurationSeconds * 1e3,
+              canvas: this.remote.canvas,
+              privacy: this.remote.privacy,
               maxBytes: e?.maxBytes ?? 0xa00000,
               log: (...e) => this.log(...e),
             }));
@@ -974,10 +1170,10 @@ var AppWeb = (function (e) {
         });
     }
     nextReplaySeq(e) {
-      let t = this.store.get(L),
+      let t = this.store.get(U),
         [n, r] = t ? t.split(`|`) : [],
         i = (n === e && Number(r)) || 0;
-      return (this.store.set(L, `${e}|${i + 1}`), i);
+      return (this.store.set(U, `${e}|${i + 1}`), i);
     }
     onConsole(e, t) {
       if (!this.active) return;
@@ -1008,7 +1204,10 @@ var AppWeb = (function (e) {
       });
     }
     onRequest(e) {
-      this.active &&
+      if (!this.active) return;
+      let n = this.remote.network;
+      n.timings &&
+        !F(n.ignoreUrls, e.target) &&
         ((e.status === 0 || e.status >= 400) &&
           e.requestId &&
           (this.lastFailedRequest = { id: e.requestId, at: Date.now() }),
@@ -1019,10 +1218,23 @@ var AppWeb = (function (e) {
           duration_ms: e.durationMs,
           ...(e.requestId ? { request_id: e.requestId } : {}),
           ...(e.traceId ? { trace_id: e.traceId } : {}),
+          ...this.detailProps(e, n),
         }));
     }
+    detailProps(e, t) {
+      let n = e.detail;
+      if (!n) return {};
+      let r = {};
+      return (
+        t.headers && n.reqHeaders && (r.req_headers = q(n.reqHeaders)),
+        t.headers && n.resHeaders && (r.res_headers = q(n.resHeaders)),
+        t.requestBody && n.reqBody && (r.req_body = n.reqBody.slice(0, G)),
+        t.responseBody && n.resBody && (r.res_body = n.resBody.slice(0, G)),
+        r
+      );
+    }
     ensureAnon() {
-      this.anonId || ((this.anonId = n()), this.store.set(P, this.anonId));
+      this.anonId || ((this.anonId = n()), this.store.set(B, this.anonId));
     }
     context() {
       return (
@@ -1032,7 +1244,7 @@ var AppWeb = (function (e) {
     }
     add(e, r, i) {
       try {
-        let a = e === `interaction_summary` ? 16384 : 8192;
+        let a = e === `interaction_summary` ? 16384 : e === `request` ? 32768 : 8192;
         JSON.stringify(r).length > a && (this.log(`props too large, dropped for`, e), (r = {}));
         let o = i ?? t(globalThis.location.href),
           s = { id: n(), type: e, ts: Date.now(), url: o, props: r };
@@ -1053,7 +1265,9 @@ var AppWeb = (function (e) {
       return `${e.pathname}${e.search}`;
     }
     onNavigate() {
-      this.active && this.currentPath() !== this.lastUrl && (this.leave(!1), this.pageview(!1));
+      this.active &&
+        this.currentPath() !== this.lastUrl &&
+        (this.leave(!1), this.pageview(!1), this.syncReplay());
     }
     pageview(e) {
       ((this.lastUrl = this.currentPath()),
@@ -1080,38 +1294,38 @@ var AppWeb = (function (e) {
       this.opts.debug && console.debug(`[app]`, ...e);
     }
   };
-  let V = null,
-    H = !1,
-    U;
-  function W(e) {
-    U = e;
+  let Y = null,
+    X = !1,
+    Z;
+  function le(e) {
+    Z = e;
   }
-  function G(e) {
+  function Q(e) {
     return (...t) => {
       try {
         e(...t);
       } catch (e) {
-        H && console.debug(`[app]`, `error inside the SDK`, e);
+        X && console.debug(`[app]`, `error inside the SDK`, e);
       }
     };
   }
-  let K = G((e) => {
-      ((H = !!e.debug),
-        !V && typeof window < `u` && e.key && e.host && ((V = new B(e, U)), V.start()));
+  let $ = Q((e) => {
+      ((X = !!e.debug),
+        !Y && typeof window < `u` && e.key && e.host && ((Y = new ce(e, Z)), Y.start()));
     }),
-    q = G((e, t) => V?.identify(e, t)),
-    J = G((e, t) => V?.track(e, t)),
-    Y = G((e, t) => V?.captureException(e, t)),
-    X = G(() => V?.reset()),
-    Z = G(() => V?.optOut()),
-    Q = G(() => V?.optIn()),
-    $ = () => V?.flush().catch(() => {}) ?? Promise.resolve();
+    ue = Q((e, t) => Y?.identify(e, t)),
+    de = Q((e, t) => Y?.track(e, t)),
+    fe = Q((e, t) => Y?.captureException(e, t)),
+    pe = Q(() => Y?.reset()),
+    me = Q(() => Y?.optOut()),
+    he = Q(() => Y?.optIn()),
+    ge = () => Y?.flush().catch(() => {}) ?? Promise.resolve();
   try {
     let e = document.currentScript,
       t = e?.dataset.key;
     if (e && t) {
       let n = e.dataset.host ?? new URL(e.src).origin;
-      W(
+      le(
         () =>
           new Promise((e, t) => {
             let r = document.createElement(`script`);
@@ -1126,7 +1340,7 @@ var AppWeb = (function (e) {
           }),
       );
       let r = Number(e.dataset.replaySample);
-      K({
+      $({
         key: t,
         host: n,
         debug: e.dataset.debug === `true`,
@@ -1140,14 +1354,14 @@ var AppWeb = (function (e) {
     }
   } catch {}
   return (
-    (e.captureException = Y),
-    (e.flush = $),
-    (e.identify = q),
-    (e.init = K),
-    (e.optIn = Q),
-    (e.optOut = Z),
-    (e.reset = X),
-    (e.track = J),
+    (e.captureException = fe),
+    (e.flush = ge),
+    (e.identify = ue),
+    (e.init = $),
+    (e.optIn = he),
+    (e.optOut = me),
+    (e.reset = pe),
+    (e.track = de),
     e
   );
 })({});
