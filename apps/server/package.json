@@ -11,7 +11,9 @@
     "seed": "pnpm build && node --env-file-if-exists=../../.env dist/seed/cli.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
     "@app/shared": "workspace:*",
+    "@google/genai": "^3.11.0",
     "@hono/node-server": "^1.19.0",
     "@modelcontextprotocol/server": "2.5.0",
     "better-sqlite3": "^13.2.0",
