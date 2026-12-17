@@ -4,6 +4,7 @@ import { defineModule } from './core/index.ts';
 import { DatabaseModule } from './database/database.module.ts';
 import { AlertsModule } from './modules/alerts/alerts.module.ts';
 import { AnalyticsModule } from './modules/analytics/analytics.module.ts';
+import { AssistantModule } from './modules/assistant/assistant.module.ts';
 import { AuthModule } from './modules/auth/auth.module.ts';
 import { ErrorsModule } from './modules/errors/errors.module.ts';
 import { HeatmapsModule } from './modules/heatmaps/heatmaps.module.ts';
@@ -47,6 +48,7 @@ export const AppModule = defineModule({
     HeatmapsModule,
     OAuthModule,
     McpModule,
+    AssistantModule,
     ObservabilityModule,
     PrivacyModule,
   ],
