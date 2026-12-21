@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---- Stage 1: install and build every workspace ----
-FROM node:22-bookworm AS build
+FROM node:25-bookworm AS build
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH
 RUN corepack enable
 WORKDIR /repo
@@ -24,7 +24,7 @@ RUN pnpm --filter @app/dashboard build && pnpm --filter @app/web build && pnpm -
 RUN pnpm --filter @app/server deploy --prod --legacy /prod/server
 
 # ---- Stage 2: small runtime image ----
-FROM node:22-bookworm-slim AS runtime
+FROM node:25-bookworm-slim AS runtime
 ENV NODE_ENV=production PORT=3000 DATA_DIR=/data PUBLIC_DIR=/app/public
 WORKDIR /app
 COPY --from=build --chown=node:node /prod/server/node_modules ./node_modules
