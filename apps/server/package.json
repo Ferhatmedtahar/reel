@@ -19,7 +19,7 @@
     "better-sqlite3": "^13.2.0",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.9.0",
-    "pino": "^9.9.0",
+    "pino": "^10.4.0",
     "zod": "^4.0.0"
   },
   "devDependencies": {
