@@ -13,9 +13,9 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0",
     "@app/shared": "workspace:*",
-    "@google/genai": "^3.11.0",
+    "@google/genai": "^3.11.1",
     "@hono/node-server": "^1.19.0",
-    "@modelcontextprotocol/server": "2.5.0",
+    "@modelcontextprotocol/server": "2.6.0",
     "better-sqlite3": "^13.2.0",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.9.0",
@@ -26,6 +26,6 @@
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^22.0.0",
     "drizzle-kit": "^0.31.11",
-    "vite-plus": "1.9.0"
+    "vite-plus": "1.11.0"
   }
 }

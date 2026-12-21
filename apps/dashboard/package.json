@@ -12,15 +12,15 @@
     "@app/shared": "workspace:*",
     "@base-ui/react": "^1.9.0",
     "@rrweb/replay": "2.4.0",
-    "@tabler/icons-react": "^3.56.0",
-    "@tanstack/react-query": "^5.108.0",
+    "@tabler/icons-react": "^3.59.0",
+    "@tanstack/react-query": "^5.108.8",
     "@tanstack/react-table": "^9.3.1",
-    "@tanstack/react-virtual": "^3.14.0",
+    "@tanstack/react-virtual": "^3.15.3",
     "liquid-gooey": "^0.2.2",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-markdown": "^10.1.0",
-    "react-router": "^8.5.0",
+    "react-router": "^8.5.5",
     "remark-gfm": "^4.0.1",
     "thinking-orbs": "^0.3.2",
     "voice-glow": "^0.5.0",
@@ -28,10 +28,10 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.0",
-    "@types/react": "^19.2.0",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.3.0",
     "tailwindcss": "^4.3.0",
-    "vite-plus": "1.9.0"
+    "vite-plus": "1.11.0"
   }
 }
