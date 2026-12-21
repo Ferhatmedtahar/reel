@@ -33,7 +33,7 @@
     "prepack": "vp pack"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
+    "@types/node": "^26.6.12",
     "vite-plus": "1.9.0"
   },
   "engines": {
