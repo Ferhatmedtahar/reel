@@ -51,7 +51,7 @@ docker run -d --name replay -p 3000:3000 -v replay-data:/data \
 3. Start:
 
    ```bash
-   REEL_DOMAIN=analytics.example.com docker compose -f compose.caddy.yml --env-file reel.conf up -d --build
+   REEL_DOMAIN=analytics.example.com docker compose -f compose.caddy.yml --env-file reel.conf up -d
    ```
 
 Not tested end to end yet (see "Untested" below). `reel.conf` is gitignored. Never commit it.
@@ -99,5 +99,3 @@ pnpm preview      # serve dist/ at http://localhost:4321/reel-docs/
 - Caddy compose: never started.
 - `docker/ec2-user-data.sh` (EC2 boot script): syntax-checked only, never run on EC2.
 - `examples/aws/` (CloudWatch agent, IAM policy, alarms): never run against real AWS.
-- The quickstart on the docs site uses `ghcr.io/ferhatmedtahar/reel`. That image is not published. Until it is,
-  use `build` as shown above.

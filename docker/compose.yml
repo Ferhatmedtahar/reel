@@ -1,9 +1,10 @@
 services:
   app:
+    # The published image. Add --build to `docker compose up` to build from this checkout instead.
+    image: ${REEL_IMAGE:-ghcr.io/ferhatmedtahar/reel:latest}
     build:
       context: ..
       dockerfile: docker/Dockerfile
-    # After the first release: image: ghcr.io/OWNER/PROJECT_NAME:latest
     restart: unless-stopped
     ports: ['3000:3000']
     environment:

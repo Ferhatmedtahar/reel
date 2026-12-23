@@ -59,8 +59,11 @@ You need Docker. Reel runs as a single container with one SQLite database on one
 ```bash
 git clone https://github.com/Ferhatmedtahar/reel.git
 cd reel
-docker compose -f docker/compose.yml up -d --build
+docker compose -f docker/compose.yml up -d
 ```
+
+This pulls the published image, `ghcr.io/ferhatmedtahar/reel:latest` (amd64 and arm64). To build from source instead,
+add `--build`.
 
 Open <http://localhost:3000> and sign in with `ADMIN_PASSWORD`.
 
@@ -322,7 +325,6 @@ What is not done or not yet tried:
 - The Caddy compose file and the EC2 boot script (`docker/ec2-user-data.sh`) have not been run end to end.
 - The AWS examples have not been run against a real AWS account.
 - The setup command is tested on Next.js. The other frameworks are covered by unit tests only.
-- A ready-made Docker image is not published yet. Build it from source as shown above.
 - Reel is tested with Docker on Linux. It has not been tried on ARM boards such as a Raspberry Pi.
 - Canvas is recorded but shown blank in the player, because showing it safely needs a separate player origin.
 - The npm packages use the placeholder scope `@app` and are not published yet.

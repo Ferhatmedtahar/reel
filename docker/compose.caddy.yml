@@ -10,7 +10,8 @@ name: reel
 
 services:
   replay:
-    image: ${REEL_IMAGE:-reel:local}
+    # The published image. Set REEL_IMAGE to pin a version, or add --build to build from this checkout instead.
+    image: ${REEL_IMAGE:-ghcr.io/ferhatmedtahar/reel:latest}
     build:
       context: ..
       dockerfile: docker/Dockerfile

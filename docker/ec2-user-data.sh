@@ -4,7 +4,7 @@
 #
 # Before launching:
 #   1. Set REEL_DOMAIN below and point its DNS A record at the instance's Elastic IP.
-#   2. Set REEL_IMAGE to a published image, or leave it empty to build from source on the instance.
+#   2. REEL_IMAGE is the published image. Pin a version if you like, or empty it to build from source on the instance.
 #   3. REEL_CLOUDWATCH="true" also ships logs and metrics to CloudWatch. It needs an instance role with
 #      examples/aws/iam-policy.json and the metadata hop limit set to 2 (containers cannot reach the role's
 #      credentials with the default of 1).
@@ -15,7 +15,7 @@ set -euo pipefail
 exec > >(tee -a /var/log/reel-setup.log) 2>&1
 
 REEL_DOMAIN="analytics.example.com"
-REEL_IMAGE=""                                  # e.g. ghcr.io/<owner>/reel:1.0.0
+REEL_IMAGE="ghcr.io/ferhatmedtahar/reel:latest"  # or a version, e.g. ghcr.io/ferhatmedtahar/reel:0.1.1
 REEL_REPO="https://github.com/Ferhatmedtahar/reel.git"
 REEL_REF="main"                                # pin a tag for repeatable installs
 REEL_CLOUDWATCH="false"
