@@ -43,12 +43,12 @@
     "prepack": "vp pack"
   },
   "dependencies": {
-    "@rrweb/record": "2.4.0"
+    "@rrweb/record": "2.4.2"
   },
   "devDependencies": {
     "@app/shared": "workspace:*",
     "@types/node": "^22.0.0",
     "happy-dom": "^21.0.4",
-    "vite-plus": "1.9.0"
+    "vite-plus": "1.12.0"
   }
 }
